@@ -1,0 +1,196 @@
+<div class="page-container">
+  <!-- Top Navigation / Brand Header -->
+  <header class="app-header">
+    <div class="header-content">
+      <div class="brand-badge">Full-Stack ML • CI/CD Prototype</div>
+      <h1 class="main-title">Player Position Intelligence Dashboard</h1>
+      <p class="subtitle">
+        Predicting football field positions from biometric and contractual indicators using an ensemble Random Forest model
+      </p>
+    </div>
+  </header>
+
+  <!-- Static Mode Banner for GitHub Pages -->
+  @if (deployedStatic) {
+    <div class="static-banner" role="alert">
+      <div class="banner-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+      </div>
+      <div class="banner-text">
+        <strong>Static GitHub Pages Demonstration</strong> — Local Flask backend required for live inference.
+        <span class="banner-hint">Clone repository and launch <code>python backend/app.py</code> to run predictions locally.</span>
+      </div>
+    </div>
+  }
+
+  <main class="dashboard-grid">
+    <!-- Left Column: Input Form Card -->
+    <section class="card form-card">
+      <div class="card-header">
+        <div class="card-title-group">
+          <h2>Player Profile Inputs</h2>
+          <span class="feature-count-badge">{{ fields.length }} Model Features</span>
+        </div>
+        <p class="card-description">
+          Provide player metrics matching the serialized model schema.
+        </p>
+      </div>
+
+      <!-- Quick Preset Buttons -->
+      <div class="presets-bar">
+        <span class="presets-label">Quick Samples:</span>
+        <button type="button" class="btn-chip" (click)="loadPreset(26, 188.0, 730)">Defender (26y, 188cm)</button>
+        <button type="button" class="btn-chip" (click)="loadPreset(21, 174.0, 365)">Attacker (21y, 174cm)</button>
+        <button type="button" class="btn-chip" (click)="loadPreset(30, 194.0, 1095)">Goalkeeper (30y, 194cm)</button>
+      </div>
+
+      <form (ngSubmit)="submit()" class="inference-form">
+        <div class="form-fields">
+          @for (field of fields; track field.name) {
+            <div class="input-group">
+              <label [for]="field.name" class="field-label">
+                <span class="label-title">{{ field.label }}</span>
+                <span class="label-desc">{{ field.description }}</span>
+              </label>
+
+              <div class="input-wrapper">
+                <input
+                  type="number"
+                  [id]="field.name"
+                  [name]="field.name"
+                  [step]="field.step ?? 1"
+                  [min]="field.min ?? null"
+                  [max]="field.max ?? null"
+                  [placeholder]="field.placeholder ?? ''"
+                  [(ngModel)]="values[field.name]"
+                  [required]="field.required"
+                  class="styled-input"
+                />
+                @if (field.name === 'height') {
+                  <span class="input-suffix">cm</span>
+                } @else if (field.name === 'age') {
+                  <span class="input-suffix">yrs</span>
+                } @else if (field.name === 'contract_duration_days') {
+                  <span class="input-suffix">days</span>
+                }
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="form-actions">
+          <button
+            type="submit"
+            class="btn-primary"
+            [disabled]="loading || deployedStatic"
+            id="predict-submit-btn"
+          >
+            @if (loading) {
+              <span class="spinner"></span>
+              <span>Evaluating Model...</span>
+            } @else {
+              <span>Run Local Prediction</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            }
+          </button>
+        </div>
+      </form>
+
+      @if (error) {
+        <div class="error-box" role="alert">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"></polygon>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+          <span>{{ error }}</span>
+        </div>
+      }
+    </section>
+
+    <!-- Right Column: Prediction Result & Telemetry Card -->
+    <section class="card result-card">
+      <div class="card-header">
+        <div class="card-title-group">
+          <h2>Inference Telemetry</h2>
+          <span class="status-pill" [class.active]="result !== null">
+            {{ result ? 'Prediction Ready' : 'Awaiting Input' }}
+          </span>
+        </div>
+        <p class="card-description">
+          RandomForest classification confidence and multi-class distribution.
+        </p>
+      </div>
+
+      @if (result) {
+        <div class="result-body animate-fade-in">
+          <div class="prediction-hero">
+            <span class="hero-label">Predicted Position Class</span>
+            <div class="predicted-badge" [attr.data-pos]="result.predicted_class">
+              {{ result.predicted_class }}
+            </div>
+            <div class="hero-meta">Class ID: {{ result.prediction }} • Model: RandomForest (100 Trees)</div>
+          </div>
+
+          <!-- Probability Distribution Bars -->
+          @if (getProbabilityList().length > 0) {
+            <div class="probabilities-container">
+              <h3>Class Probability Distribution</h3>
+              <div class="prob-list">
+                @for (item of getProbabilityList(); track item.label) {
+                  <div class="prob-row">
+                    <div class="prob-header">
+                      <span class="prob-name" [class.highlight]="item.label === result.predicted_class">
+                        {{ item.label }}
+                      </span>
+                      <span class="prob-value">{{ item.percentage }}%</span>
+                    </div>
+                    <div class="prob-bar-track">
+                      <div
+                        class="prob-bar-fill"
+                        [style.width.%]="item.percentage"
+                        [class.winner]="item.label === result.predicted_class"
+                      ></div>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
+          <div class="disclaimer-note">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+            <span>{{ result.disclaimer }}</span>
+          </div>
+        </div>
+      } @else {
+        <div class="empty-state">
+          <div class="empty-icon">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M16 16v1a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v1"></path>
+              <path d="M18 8h4a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-4"></path>
+              <circle cx="8" cy="12" r="2"></circle>
+            </svg>
+          </div>
+          <h3>Ready for Evaluation</h3>
+          <p>Click "Run Local Prediction" to calculate the predicted field position and view class probabilities.</p>
+        </div>
+      }
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>Automated Full-Stack MLOps Pipeline • Angular 21 Frontend • Python Flask Backend • GitHub Actions CI/CD</p>
+  </footer>
+</div>
