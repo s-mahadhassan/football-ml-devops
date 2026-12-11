@@ -1,37 +1,31 @@
 """
 backend/test_pipeline.py
-Direct independent Python test to confirm model.predict() executes cleanly on test_payload.json.
+Direct inference check (no Flask): loads the model bundle and scores test_payload.json.
+Run from the project root: python backend/test_pipeline.py
 """
 
 from pathlib import Path
 import json
+import sys
+
 import joblib
-import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+sys.stdout.reconfigure(encoding="utf-8")  # player names contain accents (Windows console)
+from backend.ml.features import validate_record  # noqa: E402
+from backend.ml.inference import predict_with_explanation, similar_players  # noqa: E402
+
 bundle = joblib.load(ROOT / "backend/models/model_bundle.joblib")
+payload = json.loads((ROOT / "backend/test_payload.json").read_text(encoding="utf-8"))
+record = validate_record(payload)
 
-with (ROOT / "backend/test_payload.json").open(encoding="utf-8") as f:
-    payload = json.load(f)
-
-features = bundle["features"]
-assert set(features) == set(payload), f"Payload keys {list(payload.keys())} must match features {features}"
-
-frame = pd.DataFrame([[payload[f] for f in features]], columns=features)
-model = bundle["pipeline"]
-label_encoder = bundle.get("label_encoder")
-
-raw_pred = model.predict(frame).tolist()
-print("Raw Prediction ID:", raw_pred)
-
-if label_encoder is not None:
-    class_name = label_encoder.inverse_transform(raw_pred)[0]
-    print(f"Decoded Position: {class_name}")
-
-if hasattr(model, "predict_proba"):
-    probas = model.predict_proba(frame).tolist()[0]
-    target_classes = bundle.get("target_classes", [str(i) for i in range(len(probas))])
-    prob_dict = {cls: round(p, 4) for cls, p in zip(target_classes, probas)}
-    print("Probabilities:", prob_dict)
-
+result = predict_with_explanation(bundle, record)
+print(f"Model: {bundle['model_name']} v{bundle['model_version']}")
+print("Predicted position:", result["predicted_class"], f"({result['confidence']:.1%})")
+print("Probabilities:", result["class_probabilities"])
+print("Top reasons:")
+for c in result["explanation"][:4]:
+    print(f"  {c['label']:<24} {c['value']!s:<10} contribution {c['contribution']:+.3f}")
+print("Similar players:", ", ".join(f"{p['name']} ({p['position']})" for p in similar_players(bundle, record)))
 print("PASS: local inference")

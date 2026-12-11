@@ -1,0 +1,5 @@
+# Training, testing and local tooling (CI installs this file).
+-r requirements.txt
+matplotlib==3.11.2
+pytest==9.2.0
+requests==2.34.2

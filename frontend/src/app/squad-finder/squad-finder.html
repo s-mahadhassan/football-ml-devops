@@ -1,0 +1,231 @@
+@if (offline) {
+  <div class="static-banner" role="alert">
+    <div class="banner-text">
+      <strong>The scouting search needs the Flask API.</strong>
+      <span class="banner-hint">Run <code>docker compose up</code> (or Flask + <code>npm start</code>) and open http://localhost:4200.</span>
+    </div>
+  </div>
+}
+
+<section class="card">
+  <div class="card-header">
+    <div class="card-title-group">
+      <h2>1 · Find your club</h2>
+      @if (meta) { <span class="feature-count-badge">{{ meta.clubs | number }} clubs · data as of {{ meta.snapshot_date }}</span> }
+    </div>
+    <p class="card-description">
+      See your squad's weak spots, then find players you can sign: free agents (no transfer fee)
+      and players whose contracts are about to end. Built for clubs without a scouting department.
+    </p>
+  </div>
+
+  <form class="club-search" (ngSubmit)="findClubs()">
+    <input class="styled-input" name="club" placeholder="Club name, e.g. Pontedera, Mafra, Arsenal…" autocomplete="off"
+      [(ngModel)]="clubQuery" (ngModelChange)="findClubs()" [disabled]="offline" id="club-search" />
+    @if (squad) { <button type="button" class="btn-chip" (click)="clearClub()">Change club</button> }
+  </form>
+
+  @if (clubs.length) {
+    <ul class="club-list">
+      @for (c of clubs; track c.id) {
+        <li>
+          <button type="button" (click)="openClub(c)">
+            <strong>{{ c.name }}</strong>
+            <span>{{ c.players }} players listed · {{ c.nationalities.join(', ') }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+  } @else if (clubQuery.trim().length >= 2 && !searching && !squad) {
+    <p class="section-note">No club matches “{{ clubQuery }}”. You can still search the market below.</p>
+  }
+  @if (loadingSquad) { <p class="section-note">Loading squad…</p> }
+</section>
+
+@if (squad) {
+  <section class="card animate-fade-in">
+    <div class="card-header">
+      <div class="card-title-group">
+        <h2>2 · {{ squad.club.name }} — squad check</h2>
+        <span class="feature-count-badge">{{ squad.listed_players }} players listed</span>
+      </div>
+      @if (squad.small_listing) {
+        <div class="warn-box">Only {{ squad.listed_players }} players are listed for this club in the dataset, so treat the gaps as indicative.</div>
+      }
+    </div>
+
+    <div class="report-grid">
+      <div class="metric"><span>{{ squad.average_age }}</span>Average age</div>
+      <div class="metric"><span>{{ squad.expiring_6m }}</span>Contracts end ≤ 6 months</div>
+      <div class="metric"><span>{{ squad.expiring_12m }}</span>Contracts end ≤ 12 months</div>
+      <div class="metric"><span>{{ squad.gaps.length }}</span>Issues found</div>
+    </div>
+
+    <figure class="pitch-figure">
+      <svg class="pitch" viewBox="-3 -3 111 74" role="img" [attr.aria-label]="'Squad of ' + squad.club.name + ' drawn on a pitch'">
+        <rect x="-3" y="-3" width="111" height="74" class="turf" />
+        @for (i of [0, 1, 2, 3, 4, 5, 6]; track i) { <rect [attr.x]="i * 15" y="0" width="7.5" height="68" class="stripe" /> }
+        <g class="lines">
+          <rect x="0" y="0" width="105" height="68" />
+          <line x1="52.5" y1="0" x2="52.5" y2="68" />
+          <circle cx="52.5" cy="34" r="9.15" />
+          <rect x="0" y="13.84" width="16.5" height="40.32" /><rect x="0" y="24.84" width="5.5" height="18.32" />
+          <rect x="88.5" y="13.84" width="16.5" height="40.32" /><rect x="99.5" y="24.84" width="5.5" height="18.32" />
+          <rect x="-2" y="30.34" width="2" height="7.32" class="goal" /><rect x="105" y="30.34" width="2" height="7.32" class="goal" />
+        </g>
+        @for (s of pitchSpots(); track s.position) {
+          <g class="spot" [class.empty]="s.empty" [attr.data-pos]="s.group" [attr.transform]="'translate(' + s.x + ',' + s.y + ')'">
+            <title>{{ s.position }}: {{ s.count }} player{{ s.count === 1 ? '' : 's' }}</title>
+            <circle r="4.6" />
+            <text class="count" y="1.5">{{ s.empty ? '!' : s.count }}</text>
+            <text class="label" y="8.6">{{ s.short }}</text>
+          </g>
+        }
+      </svg>
+      <figcaption>
+        Each marker shows how many listed players play there. <span class="empty-key">Red rings</span> are key positions with nobody.
+        @if (unplaced()) { {{ unplaced() }} player(s) are listed only by group and are not placed. }
+      </figcaption>
+    </figure>
+
+    <div class="group-grid">
+      @for (g of squad.groups; track g.group) {
+        <div class="group-tile" [class.short]="g.count < g.target">
+          <div class="group-head"><span class="pos-dot" [attr.data-pos]="g.group"></span>{{ g.group }}</div>
+          <div class="group-count">{{ g.count }}<small> / {{ g.target }}+</small></div>
+          <div class="prob-bar-track"><div class="prob-bar-fill" [style.width.%]="fill(g)"></div></div>
+          <div class="group-facts">
+            <span>avg {{ g.average_age ?? '–' }} yrs</span>
+            <span>{{ g.veterans }} aged 31+</span>
+            <span>{{ g.under_23 }} under 23</span>
+            <span>{{ g.left_footed }} left-footed</span>
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="section-block">
+      <h3>What needs attention</h3>
+      @if (squad.gaps.length === 0) {
+        <p class="section-note">No gaps found by the squad rules. Use the market search below to plan ahead.</p>
+      }
+      @for (gap of squad.gaps; track gap.title) {
+        <div class="gap-row" [attr.data-sev]="gap.severity">
+          <span class="sev">{{ gap.severity }}</span>
+          <div class="gap-text"><strong>{{ gap.title }}</strong><span>{{ gap.detail }}</span></div>
+          @if (gap.query) {
+            <button type="button" class="btn-chip" (click)="fixGap(gap)">Find options →</button>
+          }
+        </div>
+      }
+    </div>
+
+    <details class="squad-details">
+      <summary>Show the squad ({{ squad.players.length }} players) and find a replacement for anyone</summary>
+      <div class="table-scroll">
+        <table class="mini-table">
+          <thead><tr><th>Player</th><th>Position</th><th>Age</th><th>cm</th><th>Foot</th><th>Contract</th><th></th></tr></thead>
+          <tbody>
+            @for (p of squad.players; track p.id) {
+              <tr>
+                <td><a [href]="p.profile_url" target="_blank" rel="noopener">{{ p.name }}</a>@if (p.on_loan) { <em class="tag">loan</em> }</td>
+                <td><span class="pos-dot" [attr.data-pos]="p.group"></span>{{ p.position }}</td>
+                <td>{{ p.age | number: '1.0-0' }}</td><td>{{ p.height ?? '–' }}</td><td>{{ p.foot ?? '–' }}</td>
+                <td><span class="contract" [attr.data-c]="contractClass(p)">{{ p.contract_expires ?? 'unknown' }}</span></td>
+                <td><button type="button" class="btn-link" (click)="findReplacement(p)">Replace</button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+}
+
+<section class="card" id="market-card">
+  <div class="card-header">
+    <div class="card-title-group">
+      <h2>{{ squad ? '3' : '2' }} · Search the market</h2>
+      @if (meta) { <span class="feature-count-badge">{{ meta.free_agents | number }} free agents</span> }
+    </div>
+    <p class="card-description">Free agents are listed first, most recently released first; then players whose contracts end soonest.</p>
+  </div>
+
+  <form class="market-filters" (ngSubmit)="searchMarket()">
+    <label>Availability
+      <select class="styled-input" name="availability" [(ngModel)]="filters.availability">
+        @for (o of availabilityOptions; track o.value) { <option [ngValue]="o.value">{{ o.label }}</option> }
+      </select>
+    </label>
+    <label>Position group
+      <select class="styled-input" name="group" [(ngModel)]="filters.group">
+        <option [ngValue]="null">Any</option>
+        @for (g of groups; track g) { <option [ngValue]="g">{{ g }}</option> }
+      </select>
+    </label>
+    <label>Exact position
+      <select class="styled-input" name="position" [(ngModel)]="filters.position" [disabled]="!positions().length">
+        <option [ngValue]="null">Any</option>
+        @for (p of positions(); track p) { <option [ngValue]="p">{{ p }}</option> }
+      </select>
+    </label>
+    <label>Foot
+      <select class="styled-input" name="foot" [(ngModel)]="filters.foot">
+        <option [ngValue]="null">Any</option>
+        <option ngValue="left">Left (incl. two-footed)</option>
+        <option ngValue="right">Right</option>
+        <option ngValue="both">Two-footed</option>
+      </select>
+    </label>
+    <label>Min age <input class="styled-input" type="number" name="min_age" min="15" max="40" [(ngModel)]="filters.min_age" /></label>
+    <label>Max age <input class="styled-input" type="number" name="max_age" min="15" max="40" [(ngModel)]="filters.max_age" /></label>
+    <label>Min height (cm) <input class="styled-input" type="number" name="min_height" min="150" max="210" [(ngModel)]="filters.min_height" /></label>
+    <label class="switch eu"><input type="checkbox" name="eu_only" [(ngModel)]="filters.eu_only" /> <span>EU passport only</span></label>
+    <div class="filter-actions">
+      <button type="submit" class="btn-primary" [disabled]="loadingMarket || offline" id="market-search-btn">
+        @if (loadingMarket) { <span class="spinner"></span> } <span>Search players</span>
+      </button>
+      <button type="button" class="btn-chip" (click)="resetFilters()">Reset</button>
+    </div>
+  </form>
+
+  @if (error) { <div class="error-box" role="alert"><span>{{ error }}</span></div> }
+
+  @if (searched) {
+    <div class="section-block animate-fade-in">
+      <h3>{{ marketTitle }}</h3>
+      <p class="section-note">
+        @if (replacementsFor) { Ranked by how closely age, height and foot match. 100% means an identical profile. }
+        @else { Showing {{ market.length }} of {{ marketTotal | number }} matching players. }
+      </p>
+      @if (market.length === 0) {
+        <p class="section-note">Nobody matches. Try widening the age range or choosing “Free or contract ends within 12 months”.</p>
+      } @else {
+        <div class="table-scroll">
+          <table class="mini-table market-table">
+            <thead><tr>
+              <th>Player</th><th>Position</th><th>Age</th><th>cm</th><th>Foot</th><th>Availability</th><th>Nationality</th><th>Agent</th>
+              @if (replacementsFor) { <th>Match</th> }
+            </tr></thead>
+            <tbody>
+              @for (p of market; track p.id) {
+                <tr>
+                  <td><a [href]="p.profile_url" target="_blank" rel="noopener">{{ p.name }}</a><small class="club">{{ p.club ?? 'Without club' }}</small></td>
+                  <td>{{ p.position }}</td>
+                  <td>{{ p.age | number: '1.0-0' }}</td><td>{{ p.height ?? '–' }}</td><td>{{ p.foot ?? '–' }}</td>
+                  <td><span class="contract" [attr.data-c]="contractClass(p)">{{ availabilityText(p) }}</span></td>
+                  <td>{{ p.nationality ?? '–' }}@if (p.is_eu) { <em class="tag">EU</em> }</td>
+                  <td class="agent">{{ p.agent ?? '–' }}</td>
+                  @if (replacementsFor) { <td>{{ p.match }}%</td> }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      @if (meta) {
+        <p class="disclaimer-note"><span>Data snapshot {{ meta.snapshot_date }} (public Transfermarkt profiles). Check each player's current status on the linked profile before contacting their agent.</span></p>
+      }
+    </div>
+  }
+</section>

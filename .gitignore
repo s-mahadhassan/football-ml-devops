@@ -26,3 +26,6 @@ Desktop.ini
 # Environment variables
 .env
 .env.local
+
+# Local build / CI scratch output
+build/

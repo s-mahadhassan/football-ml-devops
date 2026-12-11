@@ -16,10 +16,10 @@
 .brand-badge {
   display: inline-block;
   padding: 6px 14px;
-  background: rgba(37, 99, 235, 0.15);
-  border: 1px solid rgba(37, 99, 235, 0.35);
+  background: rgba(34, 197, 94, 0.15);
+  border: 1px solid rgba(34, 197, 94, 0.35);
   border-radius: 9999px;
-  color: #60a5fa;
+  color: #86efac;
   font-size: 0.8rem;
   font-weight: 600;
   letter-spacing: 0.05em;
@@ -31,7 +31,7 @@
   font-size: 2.25rem;
   font-weight: 800;
   letter-spacing: -0.025em;
-  background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #cfe8d5 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   margin-bottom: 8px;
@@ -123,7 +123,7 @@
 .card-title-group h2 {
   font-size: 1.35rem;
   font-weight: 700;
-  color: #f8fafc;
+  color: var(--text-main);
 }
 
 .feature-count-badge {
@@ -131,7 +131,7 @@
   padding: 4px 10px;
   background: rgba(255, 255, 255, 0.08);
   border-radius: 9999px;
-  color: #94a3b8;
+  color: var(--text-muted);
   font-weight: 500;
 }
 
@@ -146,7 +146,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  background: rgba(15, 23, 42, 0.6);
+  background: rgba(5, 22, 13, 0.6);
   padding: 10px 14px;
   border-radius: var(--radius-md);
   border: 1px solid rgba(255, 255, 255, 0.04);
@@ -163,7 +163,7 @@
 .btn-chip {
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #e2e8f0;
+  color: #e7f5ea;
   padding: 5px 10px;
   border-radius: 6px;
   font-size: 0.8rem;
@@ -172,9 +172,9 @@
 }
 
 .btn-chip:hover {
-  background: rgba(37, 99, 235, 0.25);
-  border-color: rgba(37, 99, 235, 0.5);
-  color: #93c5fd;
+  background: rgba(34, 197, 94, 0.25);
+  border-color: rgba(34, 197, 94, 0.5);
+  color: #bef264;
 }
 
 /* Form */
@@ -222,10 +222,10 @@
 .styled-input {
   width: 100%;
   padding: 12px 50px 12px 14px;
-  background: rgba(15, 23, 42, 0.8);
+  background: rgba(5, 22, 13, 0.8);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: var(--radius-sm);
-  color: #f8fafc;
+  color: var(--text-main);
   font-size: 1rem;
   font-family: inherit;
   transition: all 0.2s ease;
@@ -233,9 +233,9 @@
 
 .styled-input:focus {
   outline: none;
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
-  background: rgba(15, 23, 42, 0.95);
+  border-color: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.25);
+  background: rgba(5, 22, 13, 0.95);
 }
 
 .input-suffix {
@@ -255,20 +255,20 @@
   justify-content: center;
   gap: 10px;
   padding: 14px 20px;
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
   color: white;
   border: none;
   border-radius: var(--radius-sm);
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+  box-shadow: 0 4px 14px rgba(34, 197, 94, 0.35);
   transition: all 0.2s ease;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.5);
+  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+  box-shadow: 0 6px 18px rgba(34, 197, 94, 0.5);
   transform: translateY(-1px);
 }
 
@@ -310,10 +310,10 @@
 .status-pill {
   font-size: 0.75rem;
   padding: 4px 10px;
-  background: rgba(100, 116, 139, 0.2);
-  border: 1px solid rgba(100, 116, 139, 0.3);
+  background: rgba(110, 150, 120, 0.2);
+  border: 1px solid rgba(110, 150, 120, 0.3);
   border-radius: 9999px;
-  color: #94a3b8;
+  color: var(--text-muted);
   font-weight: 600;
 }
 
@@ -369,7 +369,7 @@
 .prediction-hero {
   text-align: center;
   padding: 24px;
-  background: rgba(15, 23, 42, 0.6);
+  background: rgba(5, 22, 13, 0.6);
   border-radius: var(--radius-md);
   border: 1px solid rgba(255, 255, 255, 0.06);
 }
@@ -409,10 +409,10 @@
 }
 
 .predicted-badge[data-pos="Goalkeeper"] {
-  background: rgba(16, 185, 129, 0.2);
-  border: 1px solid rgba(16, 185, 129, 0.5);
-  color: #34d399;
-  box-shadow: 0 0 20px rgba(16, 185, 129, 0.25);
+  background: rgba(251, 191, 36, 0.18);
+  border: 1px solid rgba(251, 191, 36, 0.5);
+  color: #fcd34d;
+  box-shadow: 0 0 20px rgba(251, 191, 36, 0.25);
 }
 
 .predicted-badge[data-pos="Midfield"] {
@@ -431,7 +431,7 @@
 .probabilities-container h3 {
   font-size: 0.95rem;
   font-weight: 600;
-  color: #e2e8f0;
+  color: #e7f5ea;
   margin-bottom: 12px;
 }
 
@@ -464,12 +464,12 @@
 
 .prob-value {
   font-weight: 600;
-  color: #94a3b8;
+  color: var(--text-muted);
 }
 
 .prob-bar-track {
   height: 8px;
-  background: rgba(15, 23, 42, 0.8);
+  background: rgba(5, 22, 13, 0.8);
   border-radius: 9999px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.05);
@@ -477,14 +477,14 @@
 
 .prob-bar-fill {
   height: 100%;
-  background: #475569;
+  background: #3f5f4a;
   border-radius: 9999px;
   transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .prob-bar-fill.winner {
-  background: linear-gradient(90deg, #3b82f6, #60a5fa);
-  box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+  background: linear-gradient(90deg, #22c55e, #86efac);
+  box-shadow: 0 0 10px rgba(34, 197, 94, 0.5);
 }
 
 .disclaimer-note {
@@ -506,3 +506,154 @@
   color: var(--text-dim);
   font-size: 0.85rem;
 }
+
+/* ---- v2: explainability, similar players, model report ---- */
+.form-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+select.styled-input { padding-right: 14px; appearance: auto; }
+.switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; color: var(--text-muted); font-size: 0.9rem; }
+.switch input { width: 18px; height: 18px; accent-color: var(--primary); }
+
+.warn-box {
+  background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.4);
+  color: #fbbf24; padding: 10px 12px; border-radius: var(--radius-sm); font-size: 0.85rem;
+}
+.section-block { display: flex; flex-direction: column; gap: 10px; }
+.section-block h3 { font-size: 0.95rem; color: var(--text-main); }
+.section-note { font-size: 0.8rem; color: var(--text-dim); }
+
+.explain-list { display: flex; flex-direction: column; gap: 8px; }
+.explain-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 86px; gap: 10px; align-items: center; font-size: 0.85rem; }
+.explain-name { color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.explain-name em { color: var(--text-dim); font-style: normal; margin-left: 4px; }
+.explain-track { height: 8px; background: rgba(255, 255, 255, 0.06); border-radius: 4px; overflow: hidden; }
+.explain-bar { height: 100%; background: var(--success); border-radius: 4px; }
+.explain-bar.neg { background: var(--danger); }
+.explain-val { text-align: right; white-space: nowrap; font-family: 'JetBrains Mono', monospace; color: #34d399; }
+.explain-val.neg { color: #f87171; }
+
+.mini-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.mini-table th { text-align: left; color: var(--text-dim); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--card-border); }
+.mini-table td { padding: 7px 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.04); color: var(--text-muted); }
+.mini-table tr.selected-row td { color: var(--text-main); font-weight: 600; }
+.section-block .mini-table, .report-card .mini-table { display: block; overflow-x: auto; }
+.pos-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--text-dim); }
+.pos-dot[data-pos="Defender"] { background: #60a5fa; }
+.pos-dot[data-pos="Attack"] { background: #f87171; }
+.pos-dot[data-pos="Goalkeeper"] { background: #fbbf24; }
+.pos-dot[data-pos="Midfield"] { background: #c084fc; }
+
+.report-card { margin-top: 24px; }
+.report-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.metric { background: rgba(5, 22, 13, 0.6); border: 1px solid var(--card-border); border-radius: var(--radius-md); padding: 14px; color: var(--text-dim); font-size: 0.8rem; }
+.metric span { display: block; font-size: 1.5rem; font-weight: 700; color: var(--text-main); }
+
+/* Tabs */
+.tab-bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.tab-bar button {
+  padding: 10px 18px; border-radius: 9999px; cursor: pointer; font: inherit; font-weight: 600; font-size: 0.9rem;
+  background: rgba(5, 22, 13, 0.6); border: 1px solid var(--card-border); color: var(--text-muted);
+}
+.tab-bar button.active { background: rgba(34, 197, 94, 0.2); border-color: rgba(34, 197, 94, 0.6); color: #fff; }
+
+/* ======================================================================
+   Football theme: hero with goal + net + ball, chalk lines, display font
+   ====================================================================== */
+.app-header.hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  padding: 56px 28px 48px;
+  border: 1px solid rgba(163, 230, 53, 0.18);
+  color: rgba(255, 255, 255, 0.16);              /* chalk colour for the SVG lines */
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.045) 0 70px, transparent 70px 140px),
+    radial-gradient(ellipse at 30% 0%, rgba(134, 239, 172, 0.35), transparent 60%),
+    linear-gradient(160deg, #15803d 0%, #166534 45%, #0b3d20 100%);
+  box-shadow: 0 25px 50px -20px rgba(0, 0, 0, 0.7), inset 0 0 80px rgba(0, 0, 0, 0.35);
+}
+.hero-pitch { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero-goal {
+  position: absolute; right: 4%; bottom: 0; width: 210px; height: 120px;
+  border: 7px solid #f8fafc; border-bottom: none; border-radius: 4px 4px 0 0;
+  box-shadow: 0 0 18px rgba(255, 255, 255, 0.25), inset 0 0 30px rgba(0, 0, 0, 0.35);
+}
+.hero-net {
+  position: absolute; inset: 0;
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.32) 0 1.5px, transparent 1.5px 13px),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.32) 0 1.5px, transparent 1.5px 13px);
+  animation: net-ripple 4s ease-in-out infinite;
+  transform-origin: 50% 0;
+}
+.hero-ball {
+  position: absolute; right: calc(4% + 120px); bottom: 34px; width: 58px; height: 58px;
+  filter: drop-shadow(0 10px 8px rgba(0, 0, 0, 0.45));
+  animation: ball-shot 4s ease-in-out infinite;
+}
+@keyframes ball-shot {
+  0%   { transform: translate(-240px, 30px) rotate(0deg); opacity: 0; }
+  15%  { opacity: 1; }
+  45%  { transform: translate(0, 0) rotate(300deg); }
+  55%  { transform: translate(8px, 2px) rotate(330deg); }
+  85%  { transform: translate(8px, 2px) rotate(330deg); opacity: 1; }
+  100% { transform: translate(8px, 2px) rotate(330deg); opacity: 0; }
+}
+@keyframes net-ripple {
+  0%, 44% { transform: scale(1, 1); }
+  50%     { transform: scale(1.04, 1.06); }
+  60%, 100% { transform: scale(1, 1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-ball, .hero-net { animation: none; }
+}
+.header-content { position: relative; z-index: 1; max-width: 640px; text-align: left; }
+.app-header.hero .subtitle { margin: 0; color: #dcfce7; max-width: 560px; }
+.app-header.hero .brand-badge {
+  background: rgba(0, 0, 0, 0.28); border-color: rgba(190, 242, 100, 0.45); color: #d9f99d;
+}
+.main-title {
+  font-family: var(--font-display);
+  font-size: 3rem; line-height: 1; text-transform: uppercase; letter-spacing: 0.01em;
+  background: linear-gradient(180deg, #ffffff 0%, #dcfce7 100%);
+  -webkit-background-clip: text; background-clip: text;
+  text-shadow: none; margin-bottom: 12px;
+}
+@media (max-width: 760px) {
+  .app-header.hero { padding-bottom: 104px; }
+  .hero-goal { width: 140px; height: 80px; right: -20px; opacity: 0.6; }
+  .hero-ball { right: 60px; bottom: 20px; width: 40px; height: 40px; }
+  .main-title { font-size: 2.2rem; }
+}
+
+/* Cards: dark turf with a chalk centre line on top */
+.card { position: relative; overflow: hidden; }
+.card::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px;
+  background: linear-gradient(90deg, transparent, var(--accent), #22c55e, transparent);
+  opacity: 0.55;
+}
+.card-title-group h2, .section-block h3, .probabilities-container h3 {
+  font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.03em;
+}
+.card-title-group h2 { font-size: 1.55rem; }
+.feature-count-badge { background: rgba(163, 230, 53, 0.1); color: #d9f99d; border: 1px solid rgba(163, 230, 53, 0.2); }
+.metric span { color: #d9f99d; }
+
+/* Tabs as a scoreboard */
+.tab-bar {
+  background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(163, 230, 53, 0.18);
+  border-radius: 9999px; padding: 6px; align-self: center;
+}
+.tab-bar button {
+  border: none; background: transparent; font-family: var(--font-display);
+  font-size: 1.05rem; letter-spacing: 0.04em; text-transform: uppercase;
+}
+.tab-bar button.active {
+  background: linear-gradient(135deg, #22c55e, #15803d); color: #fff;
+  box-shadow: 0 4px 14px rgba(34, 197, 94, 0.4);
+}
+.btn-primary { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.05em; font-size: 1.1rem; }
+.styled-input:focus { border-color: #4ade80; box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.25); }
+
+.app-footer { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.footer-ball { width: 18px; height: 18px; animation: spin 6s linear infinite; }

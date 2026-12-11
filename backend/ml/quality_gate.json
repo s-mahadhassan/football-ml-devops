@@ -1,0 +1,14 @@
+{
+  "min_macro_f1": 0.36,
+  "min_accuracy": 0.39,
+  "min_roc_auc": 0.66,
+  "min_gain_over_majority": 0.05,
+  "min_gain_over_original": 0.03,
+  "min_class_f1": {
+    "Attack": 0.15,
+    "Defender": 0.35,
+    "Goalkeeper": 0.25,
+    "Midfield": 0.35
+  },
+  "reproducibility_tolerance": 0.01
+}
