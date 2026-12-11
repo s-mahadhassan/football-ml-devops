@@ -5,6 +5,24 @@ import {
   Availability, ClubHit, Gap, MarketQuery, Replacements, ScoutingMeta, ScoutingService, ScoutPlayer, Squad
 } from '../scouting.service';
 
+/** Where each detailed position sits on a 105 x 68 pitch (own goal on the left). */
+const PITCH_SPOTS: { position: string; short: string; x: number; y: number; key: boolean }[] = [
+  { position: 'Goalkeeper', short: 'GK', x: 6, y: 34, key: true },
+  { position: 'Sweeper', short: 'SW', x: 15, y: 34, key: false },
+  { position: 'Centre-Back', short: 'CB', x: 23, y: 34, key: true },
+  { position: 'Left-Back', short: 'LB', x: 28, y: 10, key: true },
+  { position: 'Right-Back', short: 'RB', x: 28, y: 58, key: true },
+  { position: 'Defensive Midfield', short: 'DM', x: 40, y: 34, key: false },
+  { position: 'Central Midfield', short: 'CM', x: 52, y: 34, key: true },
+  { position: 'Left Midfield', short: 'LM', x: 54, y: 12, key: false },
+  { position: 'Right Midfield', short: 'RM', x: 54, y: 56, key: false },
+  { position: 'Attacking Midfield', short: 'AM', x: 66, y: 34, key: false },
+  { position: 'Left Winger', short: 'LW', x: 79, y: 13, key: false },
+  { position: 'Right Winger', short: 'RW', x: 79, y: 55, key: false },
+  { position: 'Second Striker', short: 'SS', x: 84, y: 34, key: false },
+  { position: 'Centre-Forward', short: 'CF', x: 95, y: 34, key: true }
+];
+
 const EMPTY_FILTERS: MarketQuery = {
   availability: 'any', group: null, position: null, foot: null,
   min_age: null, max_age: null, min_height: null, eu_only: false, limit: 25
@@ -166,6 +184,24 @@ export class SquadFinder {
     if (p.months_left !== null && p.months_left <= 6) return 'soon';
     if (p.months_left !== null && p.months_left <= 12) return 'year';
     return '';
+  }
+
+  /** Squad drawn on a pitch: one marker per detailed position with its player count. */
+  pitchSpots(): { position: string; short: string; x: number; y: number; count: number; empty: boolean; group: string }[] {
+    const players = this.squad?.players ?? [];
+    return PITCH_SPOTS
+      .map(s => {
+        const here = players.filter(p => p.position === s.position);
+        const group = s.short === 'GK' ? 'Goalkeeper' : s.x < 34 ? 'Defender' : s.x < 72 ? 'Midfield' : 'Attack';
+        return { ...s, count: here.length, empty: here.length === 0 && s.key, group };
+      })
+      .filter(s => s.count > 0 || s.empty);
+  }
+
+  /** Players listed only by group (e.g. "Defender") cannot be placed on the pitch. */
+  unplaced(): number {
+    const known = new Set(PITCH_SPOTS.map(s => s.position));
+    return (this.squad?.players ?? []).filter(p => !known.has(p.position)).length;
   }
 
   fill(g: { count: number; target: number }): number {

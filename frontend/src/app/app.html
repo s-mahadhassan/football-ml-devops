@@ -1,5 +1,19 @@
 <div class="page-container">
-  <header class="app-header">
+  <header class="app-header hero">
+    <!-- Decorative: half-pitch chalk markings, a goal with its net, and a ball hitting the net -->
+    <svg class="hero-pitch" viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true">
+      <g fill="none" stroke="currentColor" stroke-width="2.5">
+        <line x1="0" y1="298" x2="1000" y2="298" />
+        <circle cx="140" cy="300" r="95" />
+        <rect x="560" y="80" width="440" height="220" />
+        <rect x="800" y="160" width="200" height="140" />
+        <path d="M560 150 A95 95 0 0 0 560 250" />
+      </g>
+      <circle cx="745" cy="200" r="4" fill="currentColor" />
+    </svg>
+    <div class="hero-goal" aria-hidden="true"><div class="hero-net"></div></div>
+    <img class="hero-ball" src="ball.svg" alt="" aria-hidden="true" />
+
     <div class="header-content">
       <div class="brand-badge">Squad gaps • Free agents • Explainable ML • Docker</div>
       <h1 class="main-title">Football Squad &amp; Player Position Intelligence</h1>
@@ -203,6 +217,7 @@
   }
 
   <footer class="app-footer">
+    <img src="ball.svg" alt="" aria-hidden="true" class="footer-ball" />
     <p>Angular • Flask • scikit-learn • GitHub Actions • Docker Compose — research/teaching prototype</p>
   </footer>
 </div>
