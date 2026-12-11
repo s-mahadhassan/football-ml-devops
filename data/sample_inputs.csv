@@ -1,4 +1,4 @@
-age,height,contract_duration_days
-26,188.0,730
-22,175.0,365
-31,192.0,1095
+age,height,foot,contract_duration_days,days_at_club,club_status,is_eu,dual_nationality,has_agent,on_loan,has_social_media,has_kit_sponsor
+24,190,right,1460,400,active,True,False,True,False,True,False
+21,172,left,1095,200,active,False,True,True,True,True,True
+33,186,right,,2100,without_club,True,False,False,False,False,False

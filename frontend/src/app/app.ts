@@ -1,8 +1,8 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { FEATURES, Feature } from './feature-schema';
-import { PredictionService, PredictionResponse } from './prediction.service';
+import { FEATURES, PRESETS, Feature, FieldValue, Preset } from './feature-schema';
+import { ModelReport, PredictionResponse, PredictionService } from './prediction.service';
 
 @Component({
   selector: 'app-root',
@@ -13,29 +13,26 @@ import { PredictionService, PredictionResponse } from './prediction.service';
 })
 export class App {
   readonly fields = FEATURES;
+  readonly presets = PRESETS;
   readonly deployedStatic = !['localhost', '127.0.0.1'].includes(window.location.hostname);
 
-  values: Record<string, number | null> = {};
+  values: Record<string, FieldValue> = {};
   loading = false;
   error = '';
   result: PredictionResponse | null = null;
+  report: ModelReport | null = null;
 
   private api = inject(PredictionService);
+  // Zoneless Angular: async HTTP callbacks must request a re-render explicitly.
+  private cdr = inject(ChangeDetectorRef);
 
   constructor() {
-    this.populateDefaults();
+    this.loadPreset(PRESETS[2]);
+    this.api.modelReport().subscribe({ next: r => { this.report = r; this.cdr.markForCheck(); }, error: () => (this.report = null) });
   }
 
-  populateDefaults(): void {
-    for (const field of this.fields) {
-      this.values[field.name] = field.defaultValue;
-    }
-  }
-
-  loadPreset(age: number, height: number, days: number): void {
-    this.values['age'] = age;
-    this.values['height'] = height;
-    this.values['contract_duration_days'] = days;
+  loadPreset(preset: Preset): void {
+    this.values = { ...preset.values };
     this.error = '';
     this.result = null;
   }
@@ -43,62 +40,65 @@ export class App {
   submit(): void {
     this.error = '';
     this.result = null;
-
     if (this.deployedStatic) {
-      this.error = 'Static GitHub Pages Demonstration — Local Flask backend required for live inference.';
+      this.error = 'Static GitHub Pages demo — run Flask + Angular locally (or docker compose up) for live predictions.';
       return;
     }
-
-    const payload: Record<string, number> = {};
+    const payload: Record<string, FieldValue> = {};
     for (const field of this.fields) {
-      const val = this.values[field.name];
-      if (val === null || val === undefined || isNaN(Number(val))) {
-        this.error = `Please enter a valid numeric value for ${field.label}`;
-        return;
-      }
-      const num = Number(val);
-      if (field.min !== undefined && num < field.min) {
-        this.error = `${field.label} must be at least ${field.min}`;
-        return;
-      }
-      if (field.max !== undefined && num > field.max) {
-        this.error = `${field.label} cannot exceed ${field.max}`;
-        return;
-      }
-      payload[field.name] = num;
+      const problem = this.check(field, this.values[field.name]);
+      if (problem) { this.error = problem; return; }
+      const v = this.values[field.name];
+      payload[field.name] = v === '' || v === undefined ? null
+        : field.kind === 'number' && v !== null ? Number(v) : v;
     }
-
     this.loading = true;
     this.api.predict(payload).subscribe({
-      next: (res) => {
-        this.result = res;
+      next: res => { this.result = res; this.loading = false; this.cdr.markForCheck(); },
+      error: err => {
         this.loading = false;
-      },
-      error: (err) => {
-        this.loading = false;
-        const detail = err.error?.error || err.error?.detail || err.message || 'Connection failed';
-        this.error = `API Error (${err.status || 'Offline'}): ${detail}. Ensure Flask backend is running on http://127.0.0.1:5000`;
+        const detail = err.error?.error || err.message || 'Connection failed';
+        this.cdr.markForCheck();
+        this.error = `API error (${err.status || 'offline'}): ${detail}. Is the Flask backend running?`;
       }
     });
   }
 
-  getProbabilityList(): { label: string; prob: number; percentage: number }[] {
+  private check(field: Feature, value: FieldValue): string {
+    const empty = value === null || value === undefined || value === '';
+    if (empty) return field.nullable ? '' : `${field.label} is required`;
+    if (field.kind !== 'number') return '';
+    const n = Number(value);
+    if (!Number.isFinite(n)) return `${field.label} must be a number`;
+    if ((field.min !== undefined && n < field.min) || (field.max !== undefined && n > field.max)) {
+      return `${field.label} must be between ${field.min} and ${field.max}`;
+    }
+    return '';
+  }
+
+  probabilityList(): { label: string; pct: number }[] {
     if (!this.result) return [];
-    if (this.result.class_probabilities) {
-      return Object.entries(this.result.class_probabilities).map(([label, prob]) => ({
-        label,
-        prob,
-        percentage: Math.round(prob * 100)
-      }));
-    }
-    if (this.result.probabilities) {
-      const classNames = ['Attack', 'Defender', 'Goalkeeper', 'Midfield'];
-      return this.result.probabilities.map((prob, idx) => ({
-        label: classNames[idx] || `Class ${idx}`,
-        prob,
-        percentage: Math.round(prob * 100)
-      }));
-    }
-    return [];
+    return Object.entries(this.result.class_probabilities)
+      .map(([label, p]) => ({ label, pct: Math.round(p * 1000) / 10 }))
+      .sort((a, b) => b.pct - a.pct);
+  }
+
+  /** Bar width for an explanation row, relative to the largest contribution. */
+  barWidth(contribution: number): number {
+    const max = Math.max(...(this.result?.explanation ?? []).map(c => Math.abs(c.contribution)), 1e-6);
+    return Math.round((Math.abs(contribution) / max) * 100);
+  }
+
+  show(value: FieldValue): string {
+    if (value === null || value === undefined || value === '') return 'unknown';
+    if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+    return String(value).replace('_', ' ');
+  }
+
+  comparisonRows(): { name: string; f1: number; acc: number; selected: boolean }[] {
+    if (!this.report) return [];
+    return Object.entries(this.report.comparison)
+      .map(([name, r]) => ({ name, f1: r.cv_macro_f1, acc: r.cv_accuracy, selected: name === this.report!.selected_model }))
+      .sort((a, b) => b.f1 - a.f1);
   }
 }

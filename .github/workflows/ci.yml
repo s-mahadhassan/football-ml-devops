@@ -9,47 +9,74 @@ on:
 
 jobs:
   backend:
-    name: Backend Tests & Model Validation
+    name: Backend tests, retraining & model quality gate
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Code
+      - name: Checkout code
         uses: actions/checkout@v4
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: '3.14'
           cache: pip
-          cache-dependency-path: backend/requirements.txt
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
 
-      - name: Install Python Dependencies
-        run: python -m pip install -r backend/requirements.txt
+      - name: Install dependencies
+        run: python -m pip install -r backend/requirements-dev.txt
 
-      - name: Run Structure Smoke Tests
-        run: python -m pytest -v backend/tests/test_structure.py
+      - name: Structure, feature and API tests
+        run: python -m pytest -v backend/tests
 
-      - name: Run Model Inference & Flask API Tests
-        run: python -m pytest -v backend/tests/test_api.py
+      - name: Direct inference check
+        run: python backend/test_pipeline.py
+
+      - name: Retrain model from data on a clean runner
+        run: python -m backend.ml.train --out build/ci-model
+
+      - name: Model quality gate (thresholds + baselines + reproducibility)
+        run: python -m backend.ml.quality_gate build/ci-model/metrics.json
+
+      - name: Upload model evaluation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: model-evaluation
+          path: |
+            build/ci-model/metrics.json
+            build/ci-model/model_card.md
+            build/ci-model/figures/
 
   frontend:
-    name: Frontend Lint & Angular Build
+    name: Frontend unit tests & Angular build
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: frontend
     steps:
-      - name: Checkout Code
+      - name: Checkout code
         uses: actions/checkout@v4
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - name: Install Dependencies
+      - name: Install dependencies
         run: npm ci
 
-      - name: Validate Angular Build
+      - name: Unit tests
+        run: npx ng test --watch=false
+
+      - name: Production build
         run: npm run build
+
+      - name: Upload Angular build
+        uses: actions/upload-artifact@v4
+        with:
+          name: angular-build
+          path: frontend/dist/

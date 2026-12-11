@@ -1,0 +1,132 @@
+{
+  "model_version": "2.0.0",
+  "trained_at": "2026-12-11 07:13 UTC",
+  "selected_model": "Hist Gradient Boosting",
+  "data": {
+    "rows": 88314,
+    "train_rows": 61819,
+    "test_rows": 26495,
+    "class_share": {
+      "Attack": 0.26485042009194465,
+      "Defender": 0.3204361709355255,
+      "Goalkeeper": 0.10957492583282379,
+      "Midfield": 0.30513848313970604
+    },
+    "missing_share": {
+      "age": 0.0,
+      "height": 0.19497474919038885,
+      "contract_duration_days": 0.5667504585909369,
+      "days_at_club": 0.033063840387707495
+    }
+  },
+  "comparison": {
+    "Majority baseline": {
+      "cv_accuracy": 0.3204354641134057,
+      "cv_macro_f1": 0.12133704090237137,
+      "cv_macro_f1_std": 6.305307838455621e-06
+    },
+    "Original RF (3 features)": {
+      "cv_accuracy": 0.3672172196533142,
+      "cv_macro_f1": 0.3312562769421579,
+      "cv_macro_f1_std": 0.002601147606544291
+    },
+    "Random Forest": {
+      "cv_accuracy": 0.4009446843781184,
+      "cv_macro_f1": 0.37351346062296503,
+      "cv_macro_f1_std": 0.003967318246934076
+    },
+    "Naive Bayes": {
+      "cv_accuracy": 0.3757097425440544,
+      "cv_macro_f1": 0.36958243307444605,
+      "cv_macro_f1_std": 0.0018403385234366614
+    },
+    "AdaBoost": {
+      "cv_accuracy": 0.3981947927349097,
+      "cv_macro_f1": 0.2959609135527369,
+      "cv_macro_f1_std": 0.007577518810384546
+    },
+    "Hist Gradient Boosting": {
+      "cv_accuracy": 0.4133194983633368,
+      "cv_macro_f1": 0.37394435366771317,
+      "cv_macro_f1_std": 0.004274099290354155
+    },
+    "Hist Gradient Boosting (class-balanced)": {
+      "cv_accuracy": 0.3738494665035747,
+      "cv_macro_f1": 0.3699205029614118,
+      "cv_macro_f1_std": 0.001076301570147201
+    }
+  },
+  "test": {
+    "accuracy": 0.4187959992451406,
+    "balanced_accuracy": 0.3861988804388371,
+    "macro_precision": 0.4279153759351917,
+    "macro_recall": 0.3861988804388371,
+    "macro_f1": 0.3827905442586452,
+    "weighted_f1": 0.3966764372549184,
+    "roc_auc_ovr_macro": 0.6890426049022237
+  },
+  "baseline_test": {
+    "Majority baseline": {
+      "accuracy": 0.32043781845631253,
+      "balanced_accuracy": 0.25,
+      "macro_precision": 0.08010945461407813,
+      "macro_recall": 0.25,
+      "macro_f1": 0.12133771616407031,
+      "weighted_f1": 0.15552477225634376,
+      "roc_auc_ovr_macro": 0.5
+    },
+    "Original RF (3 features)": {
+      "accuracy": 0.3692017361766371,
+      "balanced_accuracy": 0.3331585211660143,
+      "macro_precision": 0.3627978817358782,
+      "macro_recall": 0.3331585211660143,
+      "macro_f1": 0.3329635101391472,
+      "weighted_f1": 0.3539785178998613,
+      "roc_auc_ovr_macro": 0.6359082720875544
+    }
+  },
+  "per_class": {
+    "Attack": {
+      "precision": 0.395260989010989,
+      "recall": 0.16403021234145646,
+      "f1-score": 0.23184610736227212,
+      "support": 7017.0
+    },
+    "Defender": {
+      "precision": 0.4312393887945671,
+      "recall": 0.5085983510011779,
+      "f1-score": 0.46673512403394046,
+      "support": 8490.0
+    },
+    "Goalkeeper": {
+      "precision": 0.4795673076923077,
+      "recall": 0.2748880468480882,
+      "f1-score": 0.34946354280709435,
+      "support": 2903.0
+    },
+    "Midfield": {
+      "precision": 0.40559381824290275,
+      "recall": 0.5972789115646259,
+      "f1-score": 0.4831174028312741,
+      "support": 8085.0
+    }
+  },
+  "permutation_importance": {
+    "height": 0.10177,
+    "foot_left": 0.02691,
+    "foot_unknown": 0.01607,
+    "days_at_club": 0.01058,
+    "age": 0.00853,
+    "dual_nationality": 0.0078,
+    "has_social_media": 0.00582,
+    "has_agent": 0.00555,
+    "contract_duration_days": 0.0053,
+    "foot_right": 0.00452,
+    "club_retired": 0.0036,
+    "is_eu": 0.00218,
+    "foot_both": 0.00147,
+    "club_without": 0.00134,
+    "on_loan": 3e-05,
+    "has_kit_sponsor": -0.00036
+  }
+}

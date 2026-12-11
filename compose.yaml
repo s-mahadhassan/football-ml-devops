@@ -1,0 +1,24 @@
+# Full stack: Flask model API + Angular UI (nginx).
+#   docker compose up --build      -> http://localhost:4200
+#   docker compose down
+services:
+  backend:
+    build: ./backend
+    image: ${DOCKERHUB_USER:-smahadhassan}/football-position-api:latest
+    container_name: football-backend
+    ports:
+      - "5000:5000"
+    environment:
+      CORS_ORIGINS: "http://localhost:4200"
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    image: ${DOCKERHUB_USER:-smahadhassan}/football-position-ui:latest
+    container_name: football-frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      backend:
+        condition: service_healthy   # wait until the model is loaded, not just started
+    restart: unless-stopped

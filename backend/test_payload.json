@@ -1,5 +1,14 @@
 {
-  "age": 26.0,
-  "height": 188.0,
-  "contract_duration_days": 730.0
+  "age": 24,
+  "height": 190,
+  "foot": "right",
+  "contract_duration_days": 1460,
+  "days_at_club": 400,
+  "club_status": "active",
+  "is_eu": true,
+  "dual_nationality": false,
+  "has_agent": true,
+  "on_loan": false,
+  "has_social_media": true,
+  "has_kit_sponsor": false
 }
