@@ -61,6 +61,33 @@
       <div class="metric"><span>{{ squad.gaps.length }}</span>Issues found</div>
     </div>
 
+    <figure class="pitch-figure">
+      <svg class="pitch" viewBox="-3 -3 111 74" role="img" [attr.aria-label]="'Squad of ' + squad.club.name + ' drawn on a pitch'">
+        <rect x="-3" y="-3" width="111" height="74" class="turf" />
+        @for (i of [0, 1, 2, 3, 4, 5, 6]; track i) { <rect [attr.x]="i * 15" y="0" width="7.5" height="68" class="stripe" /> }
+        <g class="lines">
+          <rect x="0" y="0" width="105" height="68" />
+          <line x1="52.5" y1="0" x2="52.5" y2="68" />
+          <circle cx="52.5" cy="34" r="9.15" />
+          <rect x="0" y="13.84" width="16.5" height="40.32" /><rect x="0" y="24.84" width="5.5" height="18.32" />
+          <rect x="88.5" y="13.84" width="16.5" height="40.32" /><rect x="99.5" y="24.84" width="5.5" height="18.32" />
+          <rect x="-2" y="30.34" width="2" height="7.32" class="goal" /><rect x="105" y="30.34" width="2" height="7.32" class="goal" />
+        </g>
+        @for (s of pitchSpots(); track s.position) {
+          <g class="spot" [class.empty]="s.empty" [attr.data-pos]="s.group" [attr.transform]="'translate(' + s.x + ',' + s.y + ')'">
+            <title>{{ s.position }}: {{ s.count }} player{{ s.count === 1 ? '' : 's' }}</title>
+            <circle r="4.6" />
+            <text class="count" y="1.5">{{ s.empty ? '!' : s.count }}</text>
+            <text class="label" y="8.6">{{ s.short }}</text>
+          </g>
+        }
+      </svg>
+      <figcaption>
+        Each marker shows how many listed players play there. <span class="empty-key">Red rings</span> are key positions with nobody.
+        @if (unplaced()) { {{ unplaced() }} player(s) are listed only by group and are not placed. }
+      </figcaption>
+    </figure>
+
     <div class="group-grid">
       @for (g of squad.groups; track g.group) {
         <div class="group-tile" [class.short]="g.count < g.target">

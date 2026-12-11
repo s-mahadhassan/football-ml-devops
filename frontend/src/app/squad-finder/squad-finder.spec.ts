@@ -51,4 +51,17 @@ describe('SquadFinder', () => {
     expect(finder.contractClass(player({ months_left: 10 }))).toBe('year');
     expect(finder.fill({ count: 1, target: 2 })).toBe(50);
   });
+
+  it('places the squad on the pitch and flags empty key positions', () => {
+    const finder = TestBed.createComponent(SquadFinder).componentInstance;
+    finder.squad = { club: { id: 1, name: 'X' }, players: [
+      player({ id: 1, position: 'Centre-Back' }), player({ id: 2, position: 'Centre-Back' }),
+      player({ id: 3, position: 'Defender' })
+    ] } as never;
+    const spots = finder.pitchSpots();
+    expect(spots.find(s => s.short === 'CB')?.count).toBe(2);
+    expect(spots.find(s => s.short === 'GK')?.empty).toBe(true);
+    expect(spots.some(s => s.short === 'LW')).toBe(false);  // optional and empty: not drawn
+    expect(finder.unplaced()).toBe(1);
+  });
 });
