@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { FEATURES, PRESETS, Feature, FieldValue, Preset } from './feature-schema';
 import { ModelReport, PredictionResponse, PredictionService } from './prediction.service';
+import { SquadFinder } from './squad-finder/squad-finder';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, SquadFinder],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
@@ -16,6 +17,8 @@ export class App {
   readonly presets = PRESETS;
   readonly deployedStatic = !['localhost', '127.0.0.1'].includes(window.location.hostname);
 
+  /** Squad Gap & Free-Agent Finder is the practical, user-facing tool; the predictor is the research model. */
+  tab: 'squad' | 'predict' = 'squad';
   values: Record<string, FieldValue> = {};
   loading = false;
   error = '';
