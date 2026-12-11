@@ -1,15 +1,23 @@
 <div class="page-container">
   <header class="app-header">
     <div class="header-content">
-      <div class="brand-badge">Explainable ML • Quality-gated CI/CD • Docker</div>
-      <h1 class="main-title">Player Position Intelligence Dashboard</h1>
+      <div class="brand-badge">Squad gaps • Free agents • Explainable ML • Docker</div>
+      <h1 class="main-title">Football Squad &amp; Player Position Intelligence</h1>
       <p class="subtitle">
-        Suggests a footballer's main position from public profile data, explains every prediction,
-        and shows the most similar real players.
+        Helps small clubs spot gaps in their squad and find players they can actually sign, and explains
+        a position model trained on 88,000 public player profiles.
       </p>
     </div>
   </header>
 
+  <nav class="tab-bar" role="tablist">
+    <button type="button" role="tab" [class.active]="tab === 'squad'" [attr.aria-selected]="tab === 'squad'" (click)="tab = 'squad'" id="tab-squad">Squad Gap &amp; Free-Agent Finder</button>
+    <button type="button" role="tab" [class.active]="tab === 'predict'" [attr.aria-selected]="tab === 'predict'" (click)="tab = 'predict'" id="tab-predict">Position Predictor (research model)</button>
+  </nav>
+
+  @if (tab === 'squad') {
+    <app-squad-finder />
+  } @else {
   @if (deployedStatic) {
     <div class="static-banner" role="alert">
       <div class="banner-text">
@@ -190,6 +198,8 @@
         </tbody>
       </table>
     </section>
+  }
+
   }
 
   <footer class="app-footer">

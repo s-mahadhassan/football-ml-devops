@@ -1,0 +1,73 @@
+:host { display: flex; flex-direction: column; gap: 24px; }
+
+.club-search { display: flex; gap: 10px; align-items: center; }
+.club-search .styled-input { flex: 1; }
+
+.club-list { list-style: none; display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.club-list button {
+  width: 100%; text-align: left; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 14px; border-radius: var(--radius-md); cursor: pointer;
+  background: rgba(15, 23, 42, 0.6); border: 1px solid var(--card-border); color: var(--text-main); font: inherit;
+}
+.club-list button:hover { border-color: rgba(37, 99, 235, 0.6); background: rgba(37, 99, 235, 0.12); }
+.club-list span { color: var(--text-dim); font-size: 0.82rem; }
+
+.group-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 16px 0; }
+.group-tile {
+  background: rgba(15, 23, 42, 0.6); border: 1px solid var(--card-border); border-radius: var(--radius-md);
+  padding: 14px; display: flex; flex-direction: column; gap: 8px;
+}
+.group-tile.short { border-color: rgba(239, 68, 68, 0.5); }
+.group-tile.short .prob-bar-fill { background: var(--danger); }
+.group-head { font-weight: 600; color: var(--text-muted); font-size: 0.85rem; }
+.group-count { font-size: 1.6rem; font-weight: 700; }
+.group-count small { font-size: 0.85rem; color: var(--text-dim); font-weight: 500; }
+.group-facts { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 0.76rem; color: var(--text-dim); }
+
+.gap-row {
+  display: grid; grid-template-columns: 70px 1fr auto; gap: 12px; align-items: center;
+  padding: 10px 12px; border-radius: var(--radius-md); border: 1px solid var(--card-border);
+  background: rgba(15, 23, 42, 0.5);
+}
+.gap-text { display: flex; flex-direction: column; gap: 2px; font-size: 0.88rem; }
+.gap-text span { color: var(--text-muted); font-size: 0.82rem; }
+.sev {
+  text-transform: uppercase; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-align: center;
+  padding: 4px 6px; border-radius: 9999px;
+}
+.gap-row[data-sev='high'] { border-color: rgba(239, 68, 68, 0.4); }
+.gap-row[data-sev='high'] .sev { background: rgba(239, 68, 68, 0.15); color: #fca5a5; }
+.gap-row[data-sev='medium'] .sev { background: rgba(245, 158, 11, 0.15); color: #fcd34d; }
+.gap-row[data-sev='low'] .sev { background: rgba(148, 163, 184, 0.15); color: var(--text-muted); }
+
+.squad-details { margin-top: 16px; }
+.squad-details summary { cursor: pointer; color: #60a5fa; font-size: 0.88rem; margin-bottom: 10px; }
+
+.market-filters {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end;
+}
+.market-filters label { display: flex; flex-direction: column; gap: 6px; font-size: 0.8rem; color: var(--text-muted); }
+.market-filters label.eu { flex-direction: row; align-items: center; padding-bottom: 10px; }
+.filter-actions { display: flex; gap: 10px; align-items: center; grid-column: 1 / -1; }
+.filter-actions .btn-primary { width: auto; padding-inline: 24px; }
+
+.table-scroll { overflow-x: auto; }
+.market-table td, .market-table th { white-space: nowrap; }
+.market-table .agent { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.mini-table a { color: #93c5fd; text-decoration: none; }
+.mini-table a:hover { text-decoration: underline; }
+.club { display: block; color: var(--text-dim); font-size: 0.72rem; }
+.tag {
+  font-style: normal; font-size: 0.65rem; margin-left: 6px; padding: 1px 6px; border-radius: 9999px;
+  background: rgba(37, 99, 235, 0.18); color: #93c5fd;
+}
+.contract[data-c='free'] { color: #34d399; font-weight: 600; }
+.contract[data-c='soon'] { color: #fca5a5; }
+.contract[data-c='year'] { color: #fcd34d; }
+.btn-link { background: none; border: none; color: #60a5fa; cursor: pointer; font: inherit; font-size: 0.8rem; }
+.btn-link:hover { text-decoration: underline; }
+
+@media (max-width: 640px) {
+  .gap-row { grid-template-columns: 1fr; }
+  .club-search { flex-direction: column; align-items: stretch; }
+}

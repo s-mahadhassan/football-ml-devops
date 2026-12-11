@@ -38,6 +38,10 @@ jobs:
           code=$(curl -s -o /dev/null -w "%{http_code}" -X POST http://localhost:4200/api/predict \
                  -H "Content-Type: application/json" -d '{"age": 99}')
           test "$code" = "400"
+          # Squad Gap & Free-Agent Finder
+          curl -fsS "http://localhost:4200/api/scouting/clubs?q=arsenal" | grep -q '"players"'
+          curl -fsS http://localhost:4200/api/scouting/clubs/11 | grep -q '"gaps"'
+          curl -fsS "http://localhost:4200/api/scouting/market?availability=free&group=Defender&limit=3" | grep -q '"profile_url"'
           echo "Smoke test passed"
 
       - name: Show container status and logs
