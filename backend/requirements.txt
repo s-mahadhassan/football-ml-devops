@@ -1,7 +1,10 @@
-flask>=3.0.0
-flask-cors>=4.0.0
-scikit-learn>=1.4.0
-joblib>=1.3.0
-pandas>=2.0.0
-pytest>=8.0.0
-requests>=2.31.0
+# Runtime dependencies for the Flask API (pinned: the saved model must load with
+# the same scikit-learn version it was trained with).
+Flask==3.1.3
+flask-cors==6.0.5
+gunicorn==23.0.0
+joblib==1.6.0
+numpy==2.5.5
+pandas==3.1.2
+scikit-learn==1.10.0
+scipy==1.18.1

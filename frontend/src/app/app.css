@@ -506,3 +506,43 @@
   color: var(--text-dim);
   font-size: 0.85rem;
 }
+
+/* ---- v2: explainability, similar players, model report ---- */
+.form-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+select.styled-input { padding-right: 14px; appearance: auto; }
+.switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; color: var(--text-muted); font-size: 0.9rem; }
+.switch input { width: 18px; height: 18px; accent-color: var(--primary); }
+
+.warn-box {
+  background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.4);
+  color: #fbbf24; padding: 10px 12px; border-radius: var(--radius-sm); font-size: 0.85rem;
+}
+.section-block { display: flex; flex-direction: column; gap: 10px; }
+.section-block h3 { font-size: 0.95rem; color: var(--text-main); }
+.section-note { font-size: 0.8rem; color: var(--text-dim); }
+
+.explain-list { display: flex; flex-direction: column; gap: 8px; }
+.explain-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 86px; gap: 10px; align-items: center; font-size: 0.85rem; }
+.explain-name { color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.explain-name em { color: var(--text-dim); font-style: normal; margin-left: 4px; }
+.explain-track { height: 8px; background: rgba(255, 255, 255, 0.06); border-radius: 4px; overflow: hidden; }
+.explain-bar { height: 100%; background: var(--success); border-radius: 4px; }
+.explain-bar.neg { background: var(--danger); }
+.explain-val { text-align: right; white-space: nowrap; font-family: 'JetBrains Mono', monospace; color: #34d399; }
+.explain-val.neg { color: #f87171; }
+
+.mini-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.mini-table th { text-align: left; color: var(--text-dim); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--card-border); }
+.mini-table td { padding: 7px 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.04); color: var(--text-muted); }
+.mini-table tr.selected-row td { color: var(--text-main); font-weight: 600; }
+.section-block .mini-table, .report-card .mini-table { display: block; overflow-x: auto; }
+.pos-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--text-dim); }
+.pos-dot[data-pos="Defender"] { background: #60a5fa; }
+.pos-dot[data-pos="Attack"] { background: #f87171; }
+.pos-dot[data-pos="Goalkeeper"] { background: #34d399; }
+.pos-dot[data-pos="Midfield"] { background: #c084fc; }
+
+.report-card { margin-top: 24px; }
+.report-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.metric { background: rgba(15, 23, 42, 0.6); border: 1px solid var(--card-border); border-radius: var(--radius-md); padding: 14px; color: var(--text-dim); font-size: 0.8rem; }
+.metric span { display: block; font-size: 1.5rem; font-weight: 700; color: var(--text-main); }

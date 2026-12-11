@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { App } from './app';
+import { FEATURES, PRESETS } from './feature-schema';
 
 describe('App', () => {
   beforeEach(async () => {
@@ -11,8 +12,7 @@ describe('App', () => {
   });
 
   it('should create the app', () => {
-    const fixture = TestBed.createComponent(App);
-    const app = fixture.componentInstance;
+    const app = TestBed.createComponent(App).componentInstance;
     expect(app).toBeTruthy();
   });
 
@@ -23,12 +23,19 @@ describe('App', () => {
     expect(compiled.querySelector('h1')?.textContent).toContain('Player Position Intelligence');
   });
 
-  it('should initialize with default feature count', () => {
-    const fixture = TestBed.createComponent(App);
-    const app = fixture.componentInstance;
-    expect(app.fields.length).toBe(3);
-    expect(app.values['age']).toBe(26);
-    expect(app.values['height']).toBe(188.0);
-    expect(app.values['contract_duration_days']).toBe(730);
+  it('should expose all 12 model inputs and fill them from a preset', () => {
+    const app = TestBed.createComponent(App).componentInstance;
+    expect(app.fields.length).toBe(12);
+    for (const preset of PRESETS) {
+      expect(Object.keys(preset.values).sort()).toEqual(FEATURES.map(f => f.name).sort());
+    }
+    expect(app.values['foot']).toBeDefined();
+  });
+
+  it('should format values for explanations', () => {
+    const app = TestBed.createComponent(App).componentInstance;
+    expect(app.show(true)).toBe('Yes');
+    expect(app.show(null)).toBe('unknown');
+    expect(app.show('without_club')).toBe('without club');
   });
 });
