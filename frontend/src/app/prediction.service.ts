@@ -34,6 +34,10 @@ export interface PredictionResponse {
   model_version: string;
   task: string;
   disclaimer?: string;
+  /** Added by the PHP backend: stored in the user's history when signed in. */
+  saved?: boolean;
+  prediction_id?: number;
+  served_by?: string;
 }
 
 export interface ScoreSet {

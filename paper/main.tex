@@ -1,0 +1,243 @@
+% Journal manuscript - IEEE journal template (IEEEtran, journal mode).
+% Target: IEEE Access. Compile on Overleaf (pdfLaTeX + BibTeX) or locally: see paper/README.md.
+\documentclass[journal]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+\newcommand{\code}[1]{\texttt{\small #1}}
+
+\begin{document}
+
+\title{Explainable, Quality-Gated MLOps for Football Squad Planning: A Reproducible PHP, Angular and Python Platform on AWS}
+
+% TODO(author): replace with your full name, roll number and e-mail as required by your department.
+\author{Mahad~Hassan%
+\thanks{M.~Hassan is with the Department of Creative Technologies, BS Software Engineering (Semester VII, Batch Fall 2023).}%
+\thanks{Source code, dataset, CI/CD pipelines and this manuscript: \url{https://github.com/s-mahadhassan/football-ml-devops}.}}
+
+\markboth{DevOps Lab Capstone, Fall 2026}{Hassan: Explainable, Quality-Gated MLOps for Football Squad Planning}
+
+\maketitle
+
+\begin{abstract}
+We present an explainable football player-position classifier and a squad-planning tool, delivered as a reproducible multi-technology system. A Histogram Gradient Boosting model trained on 88,314 public Transfermarkt player profiles reaches a macro-F1 of 0.383 on a stratified 30\,\% hold-out, against 0.333 for a three-feature Random Forest baseline and 0.121 for the majority class. Building on the transfer-support study of \'Cwikli\'nski et~al., we contribute (i)~per-prediction occlusion explanations, similar-player retrieval and drift warnings; (ii)~a Squad Gap \& Free-Agent Finder that audits a club's squad and turns each gap into a shortlist of free agents and expiring contracts; and (iii)~a production delivery pipeline. The system is split into a PHP~8.4 REST backend (users, sessions, prediction history, shortlists and request orchestration), an internal Python/Flask inference microservice and an Angular~21 interface, orchestrated with Docker Compose on a private bridge network. Three GitHub Actions workflows provide decoupled, path-filtered backend and frontend CI and a combined end-to-end quality gate of 49 assertions that must pass before deployment to an AWS EC2 instance. Ansible configures monitoring tooling inside every running container idempotently. The PHP tier adds a median of 9.4\,ms to an inference request, and the full stack cold-starts in 46\,s.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Sports analytics, explainable machine learning, MLOps, continuous integration, Docker Compose, PHP, Angular, AWS EC2, Ansible, reproducibility.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{S}{couts} screen thousands of players, and for most of them only public profile data exist: age, height, preferred foot, citizenship and contract details. A first, explainable guess at a player's position, and a quick audit of where a squad is thin, narrow the search before expensive match analysis begins.
+
+\'Cwikli\'nski et~al.~\cite{cwiklinski2021} showed that standard classifiers (Random Forest, Naive Bayes, AdaBoost) can support team building and transfers, reaching an F1-score of 0.83 on 3,482 transfers. Two gaps remain for a system that clubs can actually use:
+\begin{itemize}
+  \item \emph{Explainability.} A scout needs to know why a model suggests a position and which real players a profile resembles, not only a label.
+  \item \emph{Delivery.} Research models usually live in notebooks. The first version of this project stored a pickled model that no longer loaded with the current scikit-learn release, and nothing in its pipeline would have detected that.
+\end{itemize}
+
+This paper addresses both gaps on a public dataset of 88,314 player profiles. Its contributions are:
+\begin{enumerate}
+  \item \emph{An explainable position model:} sixteen engineered profile features, a five-fold cross-validated comparison of the base paper's algorithms with Histogram Gradient Boosting, occlusion explanations, a nearest-neighbour similar-player finder and out-of-distribution warnings.
+  \item \emph{A practical scouting tool:} a Squad Gap \& Free-Agent Finder over 65,026 current players with rule-based squad audits, a market search and similarity-ranked replacements.
+  \item \emph{A multi-technology, cloud-deployed architecture:} a PHP backend that owns users, sessions, prediction history and shortlists and orchestrates the Python research model over a Docker network, an Angular interface, and a reproducible delivery chain of decoupled CI, a combined end-to-end gate, Docker Compose, AWS EC2 and Ansible.
+  \item \emph{An honest evaluation} that separates evidence that the system builds, integrates and runs from evidence that the model is accurate.
+\end{enumerate}
+
+Section~\ref{sec:related} reviews related work and Section~\ref{sec:data} the dataset. Section~\ref{sec:method} gives the method, Section~\ref{sec:results} the model results and Section~\ref{sec:finder} the Squad Finder. Section~\ref{sec:devops} details the system architecture, DevOps pipeline and reproducibility. Section~\ref{sec:discussion} discusses limitations, and Section~\ref{sec:conclusion} concludes.
+
+\section{Related Work}\label{sec:related}
+\textbf{Machine learning for recruitment.} \'Cwikli\'nski et~al.~\cite{cwiklinski2021} compared Random Forest, Naive Bayes and AdaBoost on weighted physical, technical and psychological indicators under a 70/30 split. Decroos et~al.~\cite{decroos2019} value on-ball actions from event data. Event and tracking data are proprietary and cover only top leagues, whereas profile data exist for almost every professional player.
+
+\textbf{Learning algorithms and explainability.} Random Forest~\cite{breiman2001} and AdaBoost~\cite{freund1997} are the base paper's ensembles. Histogram-based gradient boosting~\cite{ke2017}, as implemented in scikit-learn~\cite{pedregosa2011}, bins features and handles missing values natively. This matters here because 19.5\,\% of heights and 56.7\,\% of contract end dates are missing. LIME~\cite{ribeiro2016} and SHAP~\cite{lundberg2017} attribute predictions to inputs. Occlusion~\cite{zeiler2014} is cheap, exact for a single replacement and easy to explain to non-specialists.
+
+\textbf{MLOps and DevOps.} Sculley et~al.~\cite{sculley2015} describe the hidden technical debt of ML systems, including training/serving skew. Breck et~al.~\cite{breck2017} propose tests that a model beats a simple baseline and trains reproducibly. Kreuzberger et~al.~\cite{kreuzberger2023} survey MLOps principles. Shahin et~al.~\cite{shahin2017} review continuous integration, delivery and deployment practice. Containers~\cite{merkel2014} and infrastructure as code~\cite{rahman2019} make environments reproducible. This work combines these principles in a small, fully open, multi-language system and measures what each stage verifies.
+
+\section{Dataset}\label{sec:data}
+The study uses a public Transfermarkt player-profile export (\code{dataset/player\_profiles.csv}) with 92,671 rows and 34 columns, taken around 15~September 2025. The label is \code{main\_position}: Attack, Defender, Goalkeeper or Midfield. Removing unlabelled rows and players whose age falls outside 15--50 years leaves 88,314 players (Table~\ref{tab:classes}). Heights stored as~0 are treated as missing (19.5\,\%), contract end dates are missing for 56.7\,\% of rows, and an unknown preferred foot is kept as an explicit category. Names, clubs, agents and URLs are not model inputs. Agent, social-media, kit-sponsor and loan columns enter only as presence flags. A data dictionary is provided in \code{dataset/README.md}.
+
+\begin{table}[!t]
+\caption{Class Distribution (88,314 Players)}\label{tab:classes}
+\centering
+\begin{tabular}{lrr}
+\toprule
+Class & Players & Share \\
+\midrule
+Defender & 28,299 & 32.0\,\% \\
+Midfield & 26,948 & 30.5\,\% \\
+Attack & 23,390 & 26.5\,\% \\
+Goalkeeper & 9,677 & 11.0\,\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Methodology}\label{sec:method}
+\subsection{Input Schema and Features}
+One module (\code{ml-service/ml/features.py}) defines the 12 raw inputs and turns them into 16 model features. Training and the API both call it, which removes training/serving skew by construction~\cite{sculley2015}. The inputs are age, height, contract length, days at the current club, preferred foot, club status (active, without club, retired), and six yes/no flags: EU citizen, dual nationality, agent, on loan, public social media and personal kit sponsor. Categories are one-hot encoded. Missing numbers are handled natively by gradient boosting and imputed with training medians for the other models.
+
+\subsection{Evaluation Protocol and Candidates}
+Following~\cite{cwiklinski2021}, a stratified 30\,\% test set (26,495 players, seed 42) is held out. Model selection uses five-fold stratified cross-validation on the remaining 61,819 players, scored by macro-F1 so that the minority Goalkeeper class counts equally. The candidates are Random Forest (150 trees), Gaussian Naive Bayes, AdaBoost (100 stumps), Histogram Gradient Boosting (up to 300 iterations, learning rate 0.08, early stopping) and a class-balanced variant of it. The reference baselines are the majority class and the previous project's three-feature Random Forest.
+
+\subsection{Explanations, Similar Players and Drift}
+For an input $x$ with predicted class $c$, the contribution of raw input $j$ is the drop in the predicted-class probability when $x_j$ is replaced by a reference value $r_j$ (training median or mode):
+\begin{equation}
+\phi_j(x) = P(c \mid x) - P\!\left(c \mid x_{j \leftarrow r_j}\right).
+\end{equation}
+The five nearest active players are retrieved by Euclidean distance on standardised age, height and foot. Inputs outside the 1st--99th training percentiles return a drift warning.
+
+\section{Model Results}\label{sec:results}
+In cross-validation, Gradient Boosting ($0.374 \pm 0.004$) and Random Forest ($0.373 \pm 0.004$) tie on macro-F1. Gradient Boosting has the higher accuracy (0.413 vs.\ 0.401) and was selected (Fig.~\ref{fig:comparison}). Class balancing raised minority recall but lowered macro-F1 to 0.370. Table~\ref{tab:test} gives held-out results. Cross-validation and test macro-F1 agree within 0.01.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{model_comparison.png}
+\caption{Five-fold cross-validated comparison of the candidate models.}
+\label{fig:comparison}
+\end{figure}
+
+\begin{table}[!t]
+\caption{Held-Out Test Performance (26,495 Players)}\label{tab:test}
+\centering
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccc}
+\toprule
+Model & Accuracy & Macro-F1 & ROC-AUC \\
+\midrule
+Majority class & 0.320 & 0.121 & 0.500 \\
+Version-1 RF (3 features) & 0.369 & 0.333 & 0.636 \\
+\textbf{Hist.\ Gradient Boosting (16)} & \textbf{0.419} & \textbf{0.383} & \textbf{0.689} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Per-class F1 is 0.483 (Midfield), 0.467 (Defender), 0.349 (Goalkeeper) and 0.232 (Attack). The main confusions are Goalkeepers predicted as Defenders (45\,\%, because height is shared by tall centre-backs and goalkeepers) and Attackers predicted as Midfield (Fig.~\ref{fig:cm}). Height dominates permutation importance: shuffling it costs 0.102 macro-F1, about four times the next feature, left foot (0.027).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.85\columnwidth]{confusion_matrix.png}
+\caption{Normalised confusion matrix of the selected model on the test set.}
+\label{fig:cm}
+\end{figure}
+
+\section{Squad Gap \& Free-Agent Finder}\label{sec:finder}
+Clubs below the professional top tier ask a practical question: which positions are we short in, and whom can we sign without a transfer fee? The finder deliberately does not use the 42\,\%-accurate classifier. Every position it shows comes from the source data. It indexes 65,026 current players (56,820 at 11,263 clubs and 8,206 free agents), with all dates measured from the snapshot date so that results are reproducible.
+
+For a chosen club it applies a documented rule set. \emph{High} severity means fewer than 2 goalkeepers, 6 defenders, 6 midfielders or 4 attackers, or half of a group's contracts ending within 6 months. \emph{Medium} means no specialist full-back or centre-forward, or an ageing group. \emph{Low} means no left-footed defender, or most contracts ending within a year. Each gap carries a ready-made market query. A ``Replace'' action ranks available players at the same position by distance $d$ on age, height and foot, with a match score of $100\,e^{-d}$. Signed-in users can save candidates to a transfer shortlist, which is stored by the PHP backend (Section~\ref{sec:devops}).
+
+Across the 975 clubs that list at least 18 players, 69.7\,\% of squads have at least one gap (1.6 on average). Fig.~\ref{fig:squad} shows a squad with no goalkeeper flagged as high severity.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.9\columnwidth]{squad_check.png}
+\caption{Squad check for US Citt\`a di Pontedera. The red ring marks the missing goalkeeper.}
+\label{fig:squad}
+\end{figure}
+
+\section{System Architecture, DevOps Pipeline \& Reproducibility}\label{sec:devops}
+\subsection{Multi-Technology Architecture}
+The system is one monorepo with three runtime services (Fig.~\ref{fig:arch}). Each service has its own Dockerfile, \code{.dockerignore} and CI pipeline:
+\begin{itemize}
+  \item \textbf{frontend} (Angular~21, nginx): a single-page app with the Squad Finder, the Position Predictor and an Account area. nginx serves the static bundle and reverse-proxies \code{/api/*} to the PHP container, so the browser talks to a single origin.
+  \item \textbf{backend-php} (PHP~8.4, Apache, Composer): the public REST API. It handles registration and login (bcrypt hashes and opaque 256-bit bearer tokens, of which only SHA-256 digests are stored), the scouting catalog (club search, squad details, market listing, replacements), request validation and orchestration of inference, per-user prediction history and the transfer shortlist. Data are kept in SQLite on a named Docker volume. CORS is enforced with an origin allow-list read from \code{CORS\_ORIGINS}.
+  \item \textbf{ml-service} (Python~3.14, Flask, gunicorn, scikit-learn): the research engine. It is not published on any host port and is reachable only from the PHP container at \code{http://ml-service:5000} on the \code{football-net} bridge network.
+\end{itemize}
+A prediction therefore travels Angular $\rightarrow$ nginx $\rightarrow$ PHP (validation, authentication) $\rightarrow$ Flask (inference, explanation) $\rightarrow$ PHP (persistence) $\rightarrow$ browser. If the ML service is unavailable, PHP answers HTTP~502 instead of failing silently, and \code{/api/health} reports \code{degraded}.
+
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[
+  node distance=6mm and 9mm,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=11mm, minimum width=27mm, font=\footnotesize, fill=white},
+  ci/.style={box, fill=blue!6},
+  arr/.style={-{Stealth[length=2mm]}, thick}]
+  \node[box] (browser) {Browser};
+  \node[box, right=of browser] (fe) {\textbf{frontend}\\Angular 21 + nginx\\:80};
+  \node[box, right=of fe] (php) {\textbf{backend-php}\\PHP 8.4 + Apache\\:8080};
+  \node[box, right=of php] (ml) {\textbf{ml-service}\\Flask + scikit-learn\\internal :5000};
+  \node[box, below=of php, minimum width=27mm] (db) {SQLite volume\\users, sessions,\\history, shortlist};
+  \node[box, below=of ml] (model) {model bundle +\\scouting index};
+  \draw[arr] (browser) -- node[above, font=\scriptsize]{HTTP} (fe);
+  \draw[arr] (fe) -- node[above, font=\scriptsize]{/api/*} (php);
+  \draw[arr] (php) -- node[above, font=\scriptsize]{REST} (ml);
+  \draw[arr] (php) -- (db);
+  \draw[arr] (ml) -- (model);
+  \begin{scope}[on background layer]
+    \node[draw, dashed, rounded corners, fit=(fe)(php)(ml)(db)(model), inner sep=3mm, label={[font=\scriptsize]above right:Docker Compose, bridge network \texttt{football-net} --- AWS EC2 (Ubuntu)}] (net) {};
+  \end{scope}
+  \node[ci, below=17mm of browser] (git) {git push\\main / develop / feature/*};
+  \node[ci, right=of git] (bci) {backend-ci.yml\\composer, php -l,\\PHPStan, PHPUnit};
+  \node[ci, right=of bci] (fci) {frontend-ci.yml\\npm ci, ESLint, tsc,\\Vitest, ng build};
+  \node[ci, right=of fci] (e2e) {integration-e2e.yml\\compose up, 49 E2E\\assertions};
+  \node[ci, right=of e2e] (dep) {deploy-ec2\\(needs: e2e)\\+ Ansible};
+  \draw[arr] (git) -- (bci); \draw[arr] (bci) -- (fci); \draw[arr] (fci) -- (e2e); \draw[arr] (e2e) -- (dep);
+\end{tikzpicture}
+\caption{Runtime architecture (top) and the GitHub Actions pipelines (bottom). Backend and frontend CI are path-filtered and independent. Deployment depends on the combined E2E gate.}
+\label{fig:arch}
+\end{figure*}
+
+\subsection{Docker Compose Setup}
+A root \code{compose.yaml} defines the three services on a custom bridge network. Start-up is ordered by health: PHP starts only when the ML service's health check passes (model loaded), and nginx starts only when PHP reports both SQLite and the ML service healthy. Every image carries a semantic version tag (\code{1.0.0}) and is additionally tagged \code{latest} on publication. All runtime configuration is read from environment variables documented in \code{.env.example}: image prefix and tag, host ports, the ML service URL, the database path, CORS origins and the session lifetime. The whole platform is built and started with a single command, \code{docker compose up -d --build}. Multi-stage builds keep the frontend image to 102\,MB. The PHP image is 722\,MB and the ML image 675\,MB, both dominated by their base images and numerical libraries.
+
+\subsection{Decoupled and Combined CI/CD}
+Three GitHub Actions workflows implement the delivery chain, with a fourth for the research model:
+\begin{enumerate}
+  \item \code{backend-ci.yml} runs only on \code{backend-php/**} changes. It validates \code{composer.json}, installs dependencies, checks every file with \code{php -l}, runs PHPStan (level~6) and 20 PHPUnit unit and integration tests (91 assertions, ML service faked), then archives the JUnit report and a production tarball built without development dependencies.
+  \item \code{frontend-ci.yml} runs only on \code{frontend/**} changes. It runs \code{npm ci}, angular-eslint, a TypeScript type check, 11 Vitest unit tests and the production build, and uploads the bundle.
+  \item \code{integration-e2e.yml} starts all containers with Docker Compose and runs \code{e2e/api-e2e.sh}, 49 assertions on the real browser path. They cover the UI, health, registration and login (including duplicate, invalid and wrong-password cases), catalog listing and details, research inference with explanations, rejection of invalid input, stored prediction history and details, shortlist create, list and delete, token revocation, and the CORS allow-list. The \code{publish-images} and \code{deploy-ec2} jobs declare \code{needs: e2e}, so a single failed assertion blocks deployment.
+  \item \code{ml-service-ci.yml} (path-filtered to \code{ml-service/**} and \code{dataset/**}) runs 35 pytest tests, retrains the model from the raw CSV on a clean runner and applies a nine-check quality gate. The gate has absolute floors, baseline margins, per-class floors and a $\pm0.01$ macro-F1 reproducibility tolerance.
+\end{enumerate}
+Because the triggers are path-filtered, a failing PHP build is reported only on the backend check and never marks the frontend pipeline as passed or failed. Work follows a \code{main}/\code{develop}/\code{feature/*} branching model, with pull requests into \code{develop} and then \code{main}.
+
+\subsection{AWS EC2 Deployment}
+The stack runs on an Ubuntu 24.04 EC2 instance (t3.small: 2~vCPU, 2\,GiB RAM, 20\,GiB gp3), accessed with an SSH key pair, with Docker Engine and the Compose plugin installed by \code{deploy/ec2-setup.sh}. The Security Group admits only TCP~22 (SSH, restricted to the administrator's IP), 80/443 (web) and 8080 (direct PHP API, used to demonstrate CORS). The ML service has no public port. On a push to \code{main}, after the E2E gate, the pipeline connects over SSH, updates the checkout, runs \code{docker compose up -d --build --wait} and re-runs the E2E suite against the public IP. Measured EC2 values are recorded in Table~\ref{tab:metrics}.
+
+\subsection{Ansible Configuration Management}
+\code{ansible/inventory.ini} lists every application container and uses the \code{community.docker.docker} connection plugin, so Ansible reaches containers through the Docker daemon without SSH servers inside them. The playbook \code{install\_monitoring.yml} detects each image's package manager (Alpine \code{apk} for nginx, Debian \code{apt} for PHP and Python). It installs \code{curl}, \code{htop}, \code{net-tools} and \code{procps} only when a tool is missing, verifies each tool, and reports the listening sockets in each container. Two images ship without a Python interpreter, so the play uses the \code{raw} module with explicit state checks to remain idempotent. The first run reports \code{changed=1} per container and the second \code{changed=0} for all three. Packages installed this way live in the container layer and disappear when a container is recreated, so the playbook is re-run after each deployment. Long-lived tooling belongs in the Dockerfiles.
+
+\subsection{Deployment Metrics}
+Table~\ref{tab:metrics} summarises measurements on the development machine (Docker Desktop~29, Windows~11) and on EC2. The PHP orchestration layer adds a median of 9.4\,ms to inference (76.2\,ms through nginx and PHP vs.\ 66.8\,ms calling Flask directly from inside the network, $n=40$), which is small next to model evaluation and explanation.
+
+\begin{table}[!t]
+\caption{Deployment and Reproducibility Metrics}\label{tab:metrics}
+\centering
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcc}
+\toprule
+Metric & Local & EC2 t3.small \\
+\midrule
+Cold start, \code{compose up --wait} (s) & 46 & \textit{tbd} \\
+Inference via nginx+PHP, median (ms) & 76.2 & \textit{tbd} \\
+Inference direct to Flask, median (ms) & 66.8 & --- \\
+Squad check via PHP, median (ms) & 93.9 & \textit{tbd} \\
+E2E suite, 49 assertions (s) & 14 & \textit{tbd} \\
+Memory: frontend / PHP / ML (MiB) & 15 / 21 / 435 & \textit{tbd} \\
+Image size: frontend / PHP / ML (MB) & \multicolumn{2}{c}{102 / 722 / 675} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Reproducing This Work}
+\code{git clone}, \code{cp .env.example .env}, \code{docker compose up -d --build}, then \code{bash e2e/api-e2e.sh} and \code{bash ansible/run-ansible.sh}. The model is retrained with \code{PYTHONPATH=ml-service python -m ml.train}. Dependencies are pinned (scikit-learn~1.10.0, \code{composer.lock}, \code{package-lock.json}), and the reproducibility check in CI fails if a retrained model drifts by more than 0.01 macro-F1 from the committed artefact.
+
+\section{Discussion and Threats to Validity}\label{sec:discussion}
+Profile data support a useful first filter, not a position verdict. A macro-F1 of 0.383 is well above chance and above the earlier system, but far below the 0.83 F1 of~\cite{cwiklinski2021}, which predicted a different, binary target from rich performance statistics. The two numbers are not comparable. \emph{Construct:} \code{main\_position} is one label per career. \emph{Internal:} presence flags partly reflect profile completeness. \emph{External:} the data are one snapshot of one source. \emph{Squad coverage:} most clubs list only part of their squad, so finder gaps are indicative. \emph{Delivery:} green pipelines prove that the services build, integrate and answer correctly. They do not prove model accuracy beyond the reported metrics. The single-node SQLite store and HTTP-only deployment suit a teaching prototype. Production would add HTTPS, a managed database and secrets management.
+
+\section{Conclusion and Future Work}\label{sec:conclusion}
+An explainable gradient-boosting model, a practical squad-planning tool and a reproducible multi-technology delivery chain together turn a notebook prototype into a deployed, testable scouting aid. Macro-F1 rose from 0.333 to 0.383. Every prediction carries its reasons. No change reaches deployment unless the PHP, Angular and Python tiers pass their own pipelines and the combined end-to-end gate. Future work includes per-season performance statistics, hierarchical detailed-position prediction, HTTPS with a domain and managed TLS, a managed database, and a user study with lower-league coaches.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

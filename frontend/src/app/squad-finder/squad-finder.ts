@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import {
   Availability, ClubHit, Gap, MarketQuery, Replacements, ScoutingMeta, ScoutingService, ScoutPlayer, Squad
 } from '../scouting.service';
+import { AuthService } from '../auth.service';
 
 /** Where each detailed position sits on a 105 x 68 pitch (own goal on the left). */
 const PITCH_SPOTS: { position: string; short: string; x: number; y: number; key: boolean }[] = [
@@ -39,6 +40,9 @@ const EMPTY_FILTERS: MarketQuery = {
 export class SquadFinder {
   private api = inject(ScoutingService);
   private cdr = inject(ChangeDetectorRef);
+  readonly auth = inject(AuthService);
+  /** Player ids added to the signed-in user's shortlist in this session. */
+  shortlisted = new Set<number>();
 
   readonly availabilityOptions: { value: Availability; label: string }[] = [
     { value: 'any', label: 'Free or contract ends within 12 months' },
@@ -70,6 +74,18 @@ export class SquadFinder {
     this.api.meta().subscribe({
       next: m => { this.meta = m; this.cdr.markForCheck(); },
       error: () => { this.offline = true; this.cdr.markForCheck(); }
+    });
+  }
+
+  /** Save a player to the signed-in user's transfer shortlist (stored by the PHP backend). */
+  shortlist(p: ScoutPlayer): void {
+    this.auth.addToShortlist({ player_id: p.id, player_name: p.name, club: p.club, position: p.position }).subscribe({
+      next: () => { this.shortlisted.add(p.id); this.cdr.markForCheck(); },
+      error: err => {
+        if (err.status === 409) this.shortlisted.add(p.id);
+        else this.error = err.error?.error || 'Could not save to shortlist';
+        this.cdr.markForCheck();
+      }
     });
   }
 

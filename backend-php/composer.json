@@ -1,0 +1,37 @@
+{
+    "name": "smahadhassan/football-backend-php",
+    "description": "PHP REST API for the Football Squad & Position Intelligence platform: users/sessions, scouting catalog, prediction orchestration (Python ML service), prediction history and shortlists.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.2",
+        "ext-curl": "*",
+        "ext-json": "*",
+        "ext-pdo": "*",
+        "ext-pdo_sqlite": "*"
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^11.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "App\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "lint": "find public src tests -name '*.php' -print0 | xargs -0 -n1 php -l",
+        "stan": "phpstan analyse --no-progress --memory-limit=512M",
+        "test": "phpunit",
+        "serve": "php -S 0.0.0.0:8080 -t public"
+    },
+    "config": {
+        "sort-packages": true,
+        "optimize-autoloader": true
+    }
+}

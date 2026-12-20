@@ -206,6 +206,7 @@
             <thead><tr>
               <th>Player</th><th>Position</th><th>Age</th><th>cm</th><th>Foot</th><th>Availability</th><th>Nationality</th><th>Agent</th>
               @if (replacementsFor) { <th>Match</th> }
+              @if (auth.user()) { <th></th> }
             </tr></thead>
             <tbody>
               @for (p of market; track p.id) {
@@ -217,6 +218,10 @@
                   <td>{{ p.nationality ?? '–' }}@if (p.is_eu) { <em class="tag">EU</em> }</td>
                   <td class="agent">{{ p.agent ?? '–' }}</td>
                   @if (replacementsFor) { <td>{{ p.match }}%</td> }
+                  @if (auth.user()) {
+                    <td>@if (shortlisted.has(p.id)) { <em class="tag">saved</em> }
+                      @else { <button type="button" class="btn-link" (click)="shortlist(p)">+ Shortlist</button> }</td>
+                  }
                 </tr>
               }
             </tbody>

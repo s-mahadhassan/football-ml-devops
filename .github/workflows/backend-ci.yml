@@ -1,0 +1,88 @@
+# Pipeline 1 - Independent PHP backend CI.
+# Runs only when backend-php/ (or this file) changes, so a frontend change never triggers it
+# and a PHP failure is reported on its own check.
+name: Backend CI (PHP)
+
+on:
+  push:
+    branches: [main, develop, 'feature/**']
+    paths:
+      - 'backend-php/**'
+      - '.github/workflows/backend-ci.yml'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'backend-php/**'
+      - '.github/workflows/backend-ci.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: backend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  php:
+    name: Composer, php -l, PHPStan, PHPUnit
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend-php
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: curl, pdo, pdo_sqlite, mbstring
+          coverage: none
+          tools: composer:v2
+
+      - name: Validate composer.json / composer.lock
+        run: composer validate --strict
+
+      - name: Cache Composer packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer
+          key: composer-${{ runner.os }}-${{ hashFiles('backend-php/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Syntax check (php -l)
+        run: find public src tests -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Static analysis (PHPStan)
+        run: vendor/bin/phpstan analyse --no-progress --error-format=github
+
+      - name: Unit & integration tests (PHPUnit)
+        run: |
+          mkdir -p build
+          vendor/bin/phpunit --testdox --log-junit build/phpunit-junit.xml
+
+      - name: Build production artifact (no dev dependencies)
+        run: |
+          composer install --no-dev --no-interaction --no-progress --optimize-autoloader
+          tar -czf build/backend-php-${{ github.sha }}.tar.gz composer.json composer.lock public src vendor docker Dockerfile
+
+      - name: Archive test report and build artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-php-build
+          path: |
+            backend-php/build/phpunit-junit.xml
+            backend-php/build/backend-php-*.tar.gz
+          if-no-files-found: warn
+
+  docker-image:
+    name: Build PHP Docker image
+    needs: php
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image (v1.0.0 + latest tags)
+        run: docker build -t football-backend-php:1.0.0 -t football-backend-php:latest backend-php

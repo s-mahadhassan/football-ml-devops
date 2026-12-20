@@ -1,0 +1,73 @@
+<section class="card account-card animate-fade-in">
+  @if (auth.user(); as user) {
+    <div class="card-header account-head">
+      <div class="card-title-group">
+        <h2>Signed in as {{ user.name }}</h2>
+        <span class="feature-count-badge">{{ user.email }}</span>
+      </div>
+      <button type="button" class="btn-chip" (click)="auth.logout()" id="logout-btn">Sign out</button>
+    </div>
+
+    <div class="section-block">
+      <h3>My transfer shortlist ({{ shortlist.length }})</h3>
+      @if (shortlist.length === 0) {
+        <p class="section-note">Empty. Use “+ Shortlist” on any player in the Squad Gap &amp; Free-Agent Finder.</p>
+      } @else {
+        <div class="table-scroll">
+          <table class="mini-table" id="shortlist-table">
+            <thead><tr><th>Player</th><th>Club</th><th>Position</th><th>Added</th><th></th></tr></thead>
+            <tbody>
+              @for (s of shortlist; track s.id) {
+                <tr>
+                  <td>{{ s.player_name }}</td><td>{{ s.club ?? 'Without club' }}</td><td>{{ s.position ?? '–' }}</td>
+                  <td>{{ s.created_at | date: 'mediumDate' }}</td>
+                  <td><button type="button" class="btn-link" (click)="remove(s)">Remove</button></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+
+    <div class="section-block">
+      <h3>My saved predictions ({{ predictions.length }})</h3>
+      @if (predictions.length === 0) {
+        <p class="section-note">None yet. Predictions you run while signed in are saved here automatically.</p>
+      } @else {
+        <div class="table-scroll">
+          <table class="mini-table" id="history-table">
+            <thead><tr><th>#</th><th>Profile</th><th>Predicted</th><th>Confidence</th><th>Model</th><th>When</th></tr></thead>
+            <tbody>
+              @for (p of predictions; track p.id) {
+                <tr>
+                  <td>{{ p.id }}</td><td>{{ summary(p.input) }}</td><td><strong>{{ p.predicted_class }}</strong></td>
+                  <td>{{ p.confidence | percent: '1.0-1' }}</td><td>{{ p.model_version }}</td>
+                  <td>{{ p.created_at | date: 'short' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="card-header">
+      <div class="card-title-group"><h2>{{ mode === 'login' ? 'Sign in' : 'Create an account' }}</h2></div>
+      <p class="card-description">Accounts are handled by the PHP backend. Signed-in users keep a prediction history and a transfer shortlist.</p>
+    </div>
+    <form class="account-form" (ngSubmit)="submit()" id="auth-form">
+      @if (mode === 'register') {
+        <label>Name <input name="name" [(ngModel)]="name" required maxlength="80" autocomplete="name" /></label>
+      }
+      <label>Email <input name="email" type="email" [(ngModel)]="email" required autocomplete="email" /></label>
+      <label>Password <input name="password" type="password" [(ngModel)]="password" required minlength="8"
+        [attr.autocomplete]="mode === 'login' ? 'current-password' : 'new-password'" /></label>
+      @if (error) { <div class="error-box" role="alert">{{ error }}</div> }
+      <button type="submit" class="btn-primary" [disabled]="busy" id="auth-submit">{{ mode === 'login' ? 'Sign in' : 'Register' }}</button>
+      <button type="button" class="btn-link" (click)="mode = mode === 'login' ? 'register' : 'login'; error = ''">
+        {{ mode === 'login' ? 'No account? Register' : 'Have an account? Sign in' }}
+      </button>
+    </form>
+  }
+</section>

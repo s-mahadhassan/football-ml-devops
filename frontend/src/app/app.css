@@ -657,3 +657,5 @@ select.styled-input { padding-right: 14px; appearance: auto; }
 
 .app-footer { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .footer-ball { width: 18px; height: 18px; animation: spin 6s linear infinite; }
+
+.saved-note { margin: 0.6rem 0; font-size: 0.9rem; opacity: 0.85; }
