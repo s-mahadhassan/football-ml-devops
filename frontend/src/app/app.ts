@@ -4,11 +4,13 @@ import { FormsModule } from '@angular/forms';
 import { FEATURES, PRESETS, Feature, FieldValue, Preset } from './feature-schema';
 import { ModelReport, PredictionResponse, PredictionService } from './prediction.service';
 import { SquadFinder } from './squad-finder/squad-finder';
+import { Account } from './account/account';
+import { AuthService } from './auth.service';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, SquadFinder],
+  imports: [CommonModule, FormsModule, SquadFinder, Account],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
@@ -18,13 +20,14 @@ export class App {
   readonly deployedStatic = !['localhost', '127.0.0.1'].includes(window.location.hostname);
 
   /** Squad Gap & Free-Agent Finder is the practical, user-facing tool; the predictor is the research model. */
-  tab: 'squad' | 'predict' = 'squad';
+  tab: 'squad' | 'predict' | 'account' = 'squad';
   values: Record<string, FieldValue> = {};
   loading = false;
   error = '';
   result: PredictionResponse | null = null;
   report: ModelReport | null = null;
 
+  readonly auth = inject(AuthService);
   private api = inject(PredictionService);
   // Zoneless Angular: async HTTP callbacks must request a re-render explicitly.
   private cdr = inject(ChangeDetectorRef);
@@ -62,7 +65,7 @@ export class App {
         this.loading = false;
         const detail = err.error?.error || err.message || 'Connection failed';
         this.cdr.markForCheck();
-        this.error = `API error (${err.status || 'offline'}): ${detail}. Is the Flask backend running?`;
+        this.error = `API error (${err.status || 'offline'}): ${detail}. Is the PHP backend running?`;
       }
     });
   }

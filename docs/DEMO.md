@@ -1,4 +1,9 @@
 # Demo guide — Football Squad & Player Position Intelligence
+> **Updated for the v1.0.0 capstone stack.** It now has three containers: `fsi-frontend` (UI at http://localhost/), `fsi-backend-php` (PHP API at http://localhost:8080/api/health) and `fsi-ml-service` (internal). Start it with `Copy-Item .env.example .env; docker compose up -d --build --wait`.
+> New demo steps: **Sign in** tab → register → run a prediction (it is saved to *My Account*) → in the Squad Finder market list, click **+ Shortlist**.
+> Then show `bash e2e/api-e2e.sh` (49 checks), `bash ansible/run-ansible.sh`, the four GitHub Actions workflows and `paper/Journal_Manuscript.pdf`.
+> Older paths below: `backend/` is now `ml-service/`, `data/` is now `dataset/`, and port 4200 is now 80.
+
 
 A 10-minute script for showing the project to the instructor, with tested demo data and a short
 explanation of how every part works. All numbers below were checked against the running app

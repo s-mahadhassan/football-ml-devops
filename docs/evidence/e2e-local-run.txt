@@ -1,0 +1,58 @@
+== Frontend ==
+  PASS Angular UI is served by nginx (HTTP 200)
+  PASS index.html contains the Angular root
+== Health (PHP + SQLite + ML service) ==
+  PASS GET /api/health (HTTP 200)
+  PASS health is answered by the PHP backend
+  PASS SQLite database is reachable
+  PASS ML service reports its model version through PHP
+== User registration / login ==
+  PASS register a new user (HTTP 201)
+  PASS duplicate registration is rejected (HTTP 409)
+  PASS invalid registration is rejected (HTTP 422)
+  PASS wrong password is rejected (HTTP 401)
+  PASS login (HTTP 200)
+  PASS login returns a 64-char bearer token
+  PASS GET /api/auth/me with token (HTTP 200)
+  PASS me returns the signed-in user
+  PASS GET /api/auth/me without token (HTTP 401)
+== Catalog: model schema, clubs, squad details, market ==
+  PASS GET /api/schema (HTTP 200)
+  PASS schema lists model input fields
+  PASS GET /api/model-info (HTTP 200)
+  PASS club catalog search (HTTP 200)
+  PASS club search returns clubs with player counts
+  PASS club details (squad overview) (HTTP 200)
+  PASS squad details include gap analysis
+  PASS unknown club is 404 (HTTP 404)
+  PASS free-agent market listing (HTTP 200)
+  PASS market listing returns player records
+  PASS picked market player 378520
+  PASS player replacements (similarity search) (HTTP 200)
+== Research inference through PHP -> Python ==
+  PASS anonymous prediction (HTTP 200)
+  PASS prediction contains the predicted class
+  PASS prediction contains the per-input explanation
+  PASS anonymous prediction is not stored
+  PASS invalid model input is rejected (HTTP 400)
+  PASS non-JSON body is rejected (HTTP 400)
+== Result submission: prediction history and transfer shortlist ==
+  PASS signed-in prediction (HTTP 200)
+  PASS signed-in prediction is stored
+  PASS prediction history (HTTP 200)
+  PASS history contains the stored prediction
+  PASS prediction details (HTTP 200)
+  PASS details include the full model result
+  PASS history requires authentication (HTTP 401)
+  PASS add player to shortlist (HTTP 201)
+  PASS duplicate shortlist entry is rejected (HTTP 409)
+  PASS list shortlist (HTTP 200)
+  PASS shortlist contains the player
+  PASS remove shortlist entry (HTTP 204)
+  PASS logout (HTTP 204)
+  PASS token is revoked after logout (HTTP 401)
+== CORS on the PHP API (direct, cross-origin) ==
+  PASS preflight allows http://localhost:4200
+  PASS unknown origin is not allowed
+
+All 49 end-to-end assertions passed.

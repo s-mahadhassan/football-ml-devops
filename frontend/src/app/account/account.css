@@ -1,0 +1,11 @@
+.account-card { max-width: 980px; margin: 0 auto 2rem; }
+.account-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.account-form { display: grid; gap: 0.9rem; max-width: 420px; }
+.account-form label { display: grid; gap: 0.3rem; font-weight: 600; }
+.account-form input {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  font: inherit;
+}
+.section-block + .section-block { margin-top: 1.5rem; }

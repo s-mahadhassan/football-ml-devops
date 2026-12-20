@@ -1,0 +1,74 @@
+# Idempotent playbook: install and verify a standard monitoring/diagnostic toolset
+# (curl, htop, net-tools, procps) in EVERY running application container, in one run.
+#
+#   ansible-playbook -i inventory.ini install_monitoring.yml
+#
+# The images differ (Alpine/apk for nginx, Debian/apt for PHP and Python) and two of them have no
+# Python interpreter, so the play uses the `raw` module with explicit "already installed?" checks.
+# Re-running the playbook reports changed=0 for every host (idempotency).
+- name: Install & verify monitoring tools in all application containers
+  hosts: app_containers
+  gather_facts: false
+  vars:
+    tools: [curl, htop, netstat, ps]
+    debian_packages: curl htop net-tools procps
+    alpine_packages: curl htop net-tools procps
+
+  tasks:
+    - name: Detect the container's package manager
+      ansible.builtin.raw: "if command -v apk >/dev/null 2>&1; then echo apk; elif command -v apt-get >/dev/null 2>&1; then echo apt; else echo unknown; fi"
+      register: pkg_mgr
+      changed_when: false
+
+    - name: Fail early on an unsupported base image
+      ansible.builtin.assert:
+        that: pkg_mgr.stdout | trim in ['apk', 'apt']
+        fail_msg: "{{ inventory_hostname }}: no apk or apt-get found"
+        quiet: true
+
+    - name: Check which monitoring tools are already present
+      ansible.builtin.raw: "missing=''; for t in {{ tools | join(' ') }}; do command -v $t >/dev/null 2>&1 || missing=\"$missing $t\"; done; echo \"MISSING:$missing\""
+      register: tool_check
+      changed_when: false
+
+    - name: Install monitoring packages (Debian / apt)
+      ansible.builtin.raw: >-
+        export DEBIAN_FRONTEND=noninteractive &&
+        apt-get update -qq &&
+        apt-get install -y -qq --no-install-recommends {{ debian_packages }} >/dev/null &&
+        rm -rf /var/lib/apt/lists/* && echo INSTALLED
+      when:
+        - pkg_mgr.stdout | trim == 'apt'
+        - (tool_check.stdout | trim) != 'MISSING:'
+      register: apt_install
+      changed_when: "'INSTALLED' in apt_install.stdout"
+
+    - name: Install monitoring packages (Alpine / apk)
+      ansible.builtin.raw: "apk add --no-cache -q {{ alpine_packages }} && echo INSTALLED"
+      when:
+        - pkg_mgr.stdout | trim == 'apk'
+        - (tool_check.stdout | trim) != 'MISSING:'
+      register: apk_install
+      changed_when: "'INSTALLED' in apk_install.stdout"
+
+    - name: Verify every tool runs
+      ansible.builtin.raw: >-
+        curl --version | head -n1 &&
+        htop --version | head -n1 &&
+        (netstat --version 2>&1 | head -n1) &&
+        (ps --version 2>/dev/null | head -n1 || echo 'ps (procps) ok')
+      register: verify
+      changed_when: false
+
+    - name: Report installed versions
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} ({{ pkg_mgr.stdout | trim }}): {{ verify.stdout_lines | map('trim') | reject('equalto', '') | list }}"
+
+    - name: Live diagnostic - listening sockets inside the container
+      ansible.builtin.raw: "netstat -tln | tail -n +3"
+      register: sockets
+      changed_when: false
+
+    - name: Show listening ports
+      ansible.builtin.debug:
+        var: sockets.stdout_lines

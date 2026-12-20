@@ -2,7 +2,7 @@
 // (backend/tests/test_api.py checks the API side of the contract).
 export type FieldValue = string | number | boolean | null;
 
-export type Feature = {
+export interface Feature {
   name: string;
   label: string;
   kind: 'number' | 'category' | 'boolean';
@@ -13,7 +13,7 @@ export type Feature = {
   suffix?: string;
   options?: { value: string; label: string }[];
   description: string;
-};
+}
 
 export const FEATURES: Feature[] = [
   { name: 'age', label: 'Age', kind: 'number', nullable: false, min: 15, max: 50, step: 1,
@@ -40,7 +40,7 @@ export const FEATURES: Feature[] = [
   { name: 'has_kit_sponsor', label: 'Kit sponsor', kind: 'boolean', nullable: false, description: 'Personal boot/kit deal' },
 ];
 
-export type Preset = { label: string; values: Record<string, FieldValue> };
+export interface Preset { label: string; values: Record<string, FieldValue> }
 
 export const PRESETS: Preset[] = [
   { label: 'Tall player (193 cm)', values: { age: 28, height: 193, foot: 'right', contract_duration_days: 1095,

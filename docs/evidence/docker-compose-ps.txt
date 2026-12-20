@@ -1,0 +1,4 @@
+NAME              IMAGE                                     COMMAND                  SERVICE       CREATED         STATUS                   PORTS
+fsi-backend-php   smahadhassan/football-backend-php:1.0.0   "docker-php-entrypoi…"   backend-php   6 minutes ago   Up 6 minutes (healthy)   0.0.0.0:8080->80/tcp, [::]:8080->80/tcp
+fsi-frontend      smahadhassan/football-frontend:1.0.0      "/docker-entrypoint.…"   frontend      6 minutes ago   Up 6 minutes (healthy)   0.0.0.0:80->80/tcp, [::]:80->80/tcp
+fsi-ml-service    smahadhassan/football-ml-service:1.0.0    "gunicorn --bind 0.0…"   ml-service    6 minutes ago   Up 6 minutes (healthy)   5000/tcp

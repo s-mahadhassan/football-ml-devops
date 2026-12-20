@@ -1,24 +1,67 @@
-# Full stack: Flask model API + Angular UI (nginx).
-#   docker compose up --build      -> http://localhost:4200
+# Football Squad & Position Intelligence - full multi-technology stack.
+#
+#   cp .env.example .env          # once; edit values if needed
+#   docker compose up -d --build  # builds and starts all three services
+#   docker compose ps
 #   docker compose down
+#
+#   Browser ─► frontend (nginx + Angular, :FRONTEND_PORT) ──/api/*──► backend-php (Apache + PHP 8.4, :BACKEND_PORT)
+#                                                                        │  users, sessions, history, shortlist (SQLite volume)
+#                                                                        └──► ml-service (Flask + scikit-learn, internal :5000 only)
+name: football-intelligence
+
 services:
-  backend:
-    build: ./backend
-    image: ${DOCKERHUB_USER:-smahadhassan}/football-position-api:latest
-    container_name: football-backend
-    ports:
-      - "5000:5000"
+  ml-service:
+    build:
+      context: ./ml-service
+    image: ${IMAGE_PREFIX:-smahadhassan}/football-ml-service:${IMAGE_TAG:-1.0.0}
+    container_name: fsi-ml-service
     environment:
-      CORS_ORIGINS: "http://localhost:4200"
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost}
+    expose:
+      - "5000"                      # reachable only inside the Docker network
+    networks: [football-net]
+    restart: unless-stopped
+
+  backend-php:
+    build:
+      context: ./backend-php
+      args:
+        APP_VERSION: ${IMAGE_TAG:-1.0.0}
+    image: ${IMAGE_PREFIX:-smahadhassan}/football-backend-php:${IMAGE_TAG:-1.0.0}
+    container_name: fsi-backend-php
+    environment:
+      ML_SERVICE_URL: ${ML_SERVICE_URL:-http://ml-service:5000}
+      DB_PATH: ${DB_PATH:-/var/www/html/var/app.sqlite}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost}
+      SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-168}
+      APP_VERSION: ${IMAGE_TAG:-1.0.0}
+    ports:
+      - "${BACKEND_PORT:-8080}:80"
+    volumes:
+      - php-data:/var/www/html/var
+    depends_on:
+      ml-service:
+        condition: service_healthy  # model loaded before PHP starts taking traffic
+    networks: [football-net]
     restart: unless-stopped
 
   frontend:
-    build: ./frontend
-    image: ${DOCKERHUB_USER:-smahadhassan}/football-position-ui:latest
-    container_name: football-frontend
+    build:
+      context: ./frontend
+    image: ${IMAGE_PREFIX:-smahadhassan}/football-frontend:${IMAGE_TAG:-1.0.0}
+    container_name: fsi-frontend
     ports:
-      - "4200:80"
+      - "${FRONTEND_PORT:-80}:80"
     depends_on:
-      backend:
-        condition: service_healthy   # wait until the model is loaded, not just started
+      backend-php:
+        condition: service_healthy
+    networks: [football-net]
     restart: unless-stopped
+
+networks:
+  football-net:
+    driver: bridge
+
+volumes:
+  php-data:
